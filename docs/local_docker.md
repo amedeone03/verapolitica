@@ -146,6 +146,7 @@ filling `.env.production` for the production-like stack.
 | Port 8000 in use | Stop the other process, or change the host port mapping in `compose.dev.yaml` |
 | Stale schema / odd DB state | `docker compose -f compose.dev.yaml down -v` then `up --build` again |
 | `env_file: .env.docker` warnings | Harmless when the optional file is missing (Compose `required: false`) |
+| `Directory '/app/frontend/demo' does not exist` | Fixed in current `main`: that folder is not in the image; `/app` and `/redazione` still start. Pull latest and rebuild |
 | Need full demo politicians | Use the Python unified demo on a machine with a venv (README), not this empty Docker DB |
 
 ## Security note

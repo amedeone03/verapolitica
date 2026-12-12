@@ -95,11 +95,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # The editorial walkthrough became the redazione console.
             return RedirectResponse("/redazione/", status_code=307)
 
-        application.mount(
-            "/demo",
-            StaticFiles(directory=DEMO_UI_DIRECTORY, html=True),
-            name="demo-ui",
-        )
+        # frontend/demo is excluded from the Docker image (.dockerignore). Skip the
+        # static mount there so development containers still boot; HTML demo routes
+        # above remain available. Local checkouts that have the folder keep /demo assets.
+        if DEMO_UI_DIRECTORY.is_dir():
+            application.mount(
+                "/demo",
+                StaticFiles(directory=DEMO_UI_DIRECTORY, html=True),
+                name="demo-ui",
+            )
     @application.get("/", include_in_schema=False)
     def site_home() -> RedirectResponse:
         # verapolitica.com opens the app; the app shows the welcome screen first.
