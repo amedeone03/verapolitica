@@ -56,8 +56,10 @@ def test_dev_compose_is_development_and_cross_platform():
     assert "VERAPOLITICA_ENV: development" in compose
     assert ".env.production" not in compose
     assert "python -m alembic upgrade head" in compose
+    assert "python -m scripts.seed_docker_dev" in compose
     assert "python -m scripts.run_web" in compose
     assert "127.0.0.1:8000:8000" in compose
+    assert "127.0.0.1:5432:5432" in compose
     assert "verapolitica_dev_pg" in compose
     assert "VERAPOLITICA_ENABLE_DEMO_UI" in compose
     assert "required: false" in compose
@@ -69,6 +71,8 @@ def test_dev_compose_is_development_and_cross_platform():
     assert "!.env.docker.example" in gitignore
     assert "compose.dev.yaml" in docs
     assert "PowerShell" in docs
+    assert "5432" in docs
+
 
 
 def test_production_compose_helper_requires_env_file(tmp_path, monkeypatch):

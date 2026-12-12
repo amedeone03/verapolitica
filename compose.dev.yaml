@@ -39,6 +39,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-verapolitica}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-verapolitica}
       POSTGRES_DB: ${POSTGRES_DB:-verapolitica}
+    ports:
+      # Local IDE access only (DataGrip / IntelliJ). Not for public exposure.
+      - "127.0.0.1:5432:5432"
     volumes:
       - verapolitica_dev_pg:/var/lib/postgresql/data
     healthcheck:
@@ -56,6 +59,16 @@ services:
       db:
         condition: service_healthy
 
+  seed:
+    <<: *app-env
+    build: .
+    command: python -m scripts.seed_docker_dev
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
   web:
     <<: *app-env
     build: .
@@ -68,6 +81,8 @@ services:
       db:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      seed:
         condition: service_completed_successfully
     restart: unless-stopped
 

@@ -77,14 +77,29 @@ docker compose -f compose.dev.yaml down -v
 
 | Service | Role |
 | --- | --- |
-| `db` | PostgreSQL 16 |
+| `db` | PostgreSQL 16 on `127.0.0.1:5432` |
 | `migrate` | `alembic upgrade head`, then exits |
+| `seed` | publishes one welcome feed post (idempotent), then exits |
 | `web` | FastAPI / gunicorn on `127.0.0.1:8000` |
 
-The database is migrated and empty of showcase politicians. Demo redazione
+After a fresh start, `/app/` shows the seeded welcome post. Demo redazione
 members are available because the stack runs in development with demo UI on.
-Full unified-demo content still uses the non-Docker path in the README
+Full unified-demo politicians still use the non-Docker path in the README
 (`prepare_unified_demo` + `run_unified_demo.sh`).
+
+### Postgres from IntelliJ / DataGrip
+
+| Field | Value |
+| --- | --- |
+| Host | `localhost` |
+| Port | `5432` |
+| User | `verapolitica` |
+| Password | `verapolitica` |
+| Database | `verapolitica` |
+| Auth | Username & password (not “No auth”) |
+
+Only while `compose.dev.yaml` is running. Production-like `compose.yaml` still
+does **not** publish `5432`.
 
 ## URLs
 
@@ -147,7 +162,9 @@ filling `.env.production` for the production-like stack.
 | Stale schema / odd DB state | `docker compose -f compose.dev.yaml down -v` then `up --build` again |
 | `env_file: .env.docker` warnings | Harmless when the optional file is missing (Compose `required: false`) |
 | `Directory '/app/frontend/demo' does not exist` | Fixed in current `main`: that folder is not in the image; `/app` and `/redazione` still start. Pull latest and rebuild |
-| Need full demo politicians | Use the Python unified demo on a machine with a venv (README), not this empty Docker DB |
+| Feed still empty after pull | `docker compose -f compose.dev.yaml down -v` then `up --build` (old volume predated seed) |
+| IDE: connection refused on 5432 | Pull latest (port is published on `compose.dev.yaml`); use user/password `verapolitica` |
+| Need full demo politicians | Use the Python unified demo on a machine with a venv (README) |
 
 ## Security note
 
