@@ -17,6 +17,8 @@ venv/
 .env.*
 !.env.example
 !.env.production.example
+!.env.docker.example
+
 
 # Local data
 data/*

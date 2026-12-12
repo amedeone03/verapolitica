@@ -99,7 +99,31 @@ data/         Local/demo databases, fixtures, and raw storage (not production)
 
 ## Local development
 
-Recommended path: the **unified demo**. It is the fullest local presentation (profiles, pledges, Ask, Spiegami) and does not touch production data.
+### Docker (macOS and Windows — recommended for collaborators)
+
+No Bash and no local Python venv. From the repo root:
+
+```bash
+docker compose -f compose.dev.yaml up --build
+```
+
+PowerShell:
+
+```powershell
+docker compose -f compose.dev.yaml up --build
+```
+
+- Public app: http://127.0.0.1:8000/app/
+- Redazione: http://127.0.0.1:8000/redazione/ — demo members on the sign-in page
+- Health: http://127.0.0.1:8000/health/live
+
+Details and troubleshooting: [docs/local_docker.md](docs/local_docker.md).
+
+Do **not** use bare `docker compose up --build` for onboarding: that starts the production-like `compose.yaml` and needs a filled `.env.production`.
+
+### Unified demo (macOS / Linux with Python)
+
+Recommended when you want the fullest local presentation (profiles, pledges, Ask, Spiegami) without touching production data.
 
 ```bash
 python -m venv .venv
@@ -174,6 +198,7 @@ Do not follow README snippets as the deploy procedure. Use:
 | Bachin (guida pratica) | [docs/bachin-guida-pratica.md](docs/bachin-guida-pratica.md) |
 | Regioni e città (come funzionano) | [docs/come-funzionano-regioni-citta.md](docs/come-funzionano-regioni-citta.md) |
 | Civic records | [docs/civic-features.md](docs/civic-features.md) |
+| Local Docker (macOS / Windows) | [docs/local_docker.md](docs/local_docker.md) |
 | Territorial sources | [docs/territorial-sources.md](docs/territorial-sources.md) |
 | Scheduled jobs | [docs/scheduled-jobs.md](docs/scheduled-jobs.md) |
 | Database and migrations | [docs/database-and-migrations.md](docs/database-and-migrations.md) |

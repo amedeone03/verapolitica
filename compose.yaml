@@ -2,7 +2,13 @@
 # Development-only credentials live in `.env.production.example` and the
 # POSTGRES_* defaults below. Never use them on a public VPS.
 #
-# Required: copy `.env.production.example` to `.env.production` (gitignored).
+# Collaborator / everyday local Docker (macOS + Windows, no Bash):
+#   docker compose -f compose.dev.yaml up --build
+#   See docs/local_docker.md
+#
+# This file is the production-like path. Required:
+#   copy `.env.production.example` to `.env.production` (gitignored),
+#   fill VERAPOLITICA_ADMIN_API_KEY (24+) and VERAPOLITICA_SESSION_SECRET (32+).
 #   docker compose --env-file .env.production up --build
 #   ./scripts/run_production_compose.sh up --build
 #

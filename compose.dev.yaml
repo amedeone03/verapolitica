@@ -1,0 +1,76 @@
+# Local Docker development stack (macOS, Windows, Linux).
+# Does not use production settings. For the production-like stack see compose.yaml.
+#
+# Start (no Bash required):
+#   docker compose -f compose.dev.yaml up --build
+# Optional overrides: copy .env.docker.example to .env.docker
+#
+# This stack is for collaborators and local smoke tests only.
+# Never point a public VPS at compose.dev.yaml.
+
+name: verapolitica-dev
+
+x-app-env: &app-env
+  env_file:
+    - path: .env.docker
+      required: false
+  environment:
+    VERAPOLITICA_ENV: development
+    VERAPOLITICA_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-verapolitica}:${POSTGRES_PASSWORD:-verapolitica}@db:5432/${POSTGRES_DB:-verapolitica}
+    VERAPOLITICA_RAW_STORAGE_PATH: /var/lib/verapolitica/raw
+    VERAPOLITICA_WEB_HOST: 0.0.0.0
+    VERAPOLITICA_WEB_PORT: "8000"
+    VERAPOLITICA_PUBLIC_BASE_URL: http://127.0.0.1:8000
+    VERAPOLITICA_CORS_ORIGINS: http://127.0.0.1:8000,http://localhost:8000
+    VERAPOLITICA_TRUSTED_HOSTS: localhost,127.0.0.1,web,testserver
+    VERAPOLITICA_ENABLE_DEMO_UI: "true"
+    VERAPOLITICA_ENABLE_API_DOCS: "true"
+    VERAPOLITICA_LOG_FORMAT: text
+    # Local-only defaults. Override via .env.docker if you need different values.
+    # These are rejected by production Settings validation on purpose.
+    VERAPOLITICA_ADMIN_API_KEY: local-docker-dev-admin-key-24c
+    VERAPOLITICA_SESSION_SECRET: local-docker-dev-session-secret-32chars!!
+    VERAPOLITICA_ADMIN_REVIEWER_IDENTITY: local-docker-editor
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-verapolitica}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-verapolitica}
+      POSTGRES_DB: ${POSTGRES_DB:-verapolitica}
+    volumes:
+      - verapolitica_dev_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-verapolitica} -d ${POSTGRES_DB:-verapolitica}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  migrate:
+    <<: *app-env
+    build: .
+    command: python -m alembic upgrade head
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *app-env
+    build: .
+    command: python -m scripts.run_web
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - verapolitica_dev_raw:/var/lib/verapolitica/raw
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  verapolitica_dev_pg:
+  verapolitica_dev_raw:

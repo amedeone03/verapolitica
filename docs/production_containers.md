@@ -4,6 +4,10 @@ This is the local compose stack used to prove VeraPolitica can run as
 containers before a VPS reverse proxy and TLS are configured. The executable
 first-deploy procedure is [production_deployment.md](production_deployment.md).
 
+For everyday collaborator Docker on macOS or Windows (development mode, no
+production secrets), use [local_docker.md](local_docker.md) and
+`compose.dev.yaml` instead of this file.
+
 Citizen UI is served by FastAPI from `frontend/app` at `/app/`. There is no
 separate frontend container.
 
