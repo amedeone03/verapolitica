@@ -10,7 +10,10 @@ Pydantic contract schemas (for fixtures / future wiring):
 `backend/app/schemas/api_contracts.py`.
 
 Synthetic FE fixtures (not production data):
-`data/fixtures/api_contracts/`.
+`data/fixtures/api_contracts/` and other `data/fixtures/**` samples used in tests.
+These files are for contract checks, FE mocks, and deterministic CI only.
+They must never be loaded into a production database or approved through
+redazione publication as citizen-facing truth.
 
 Related longer-form docs: [api-contract.md](api-contract.md) (legacy deep dive),
 [ask_verapolitica.md](ask_verapolitica.md), [civic-features.md](civic-features.md).
@@ -57,7 +60,7 @@ Answers only over published data; works with LLM disabled (`fallback: true`).
 | GET | `/proposals` | **existing** |
 | GET | `/proposals/{proposal_id}` | **existing** |
 
-Published proposals only. Prefer these until planned `/acts` lands; fixtures map synthetic acts to the same public field spirit.
+Published proposals only. Legislative/government acts also appear on `/acts` (same ids). Contract fixtures remain synthetic and must not be published.
 
 ### Civic profile
 
@@ -83,9 +86,54 @@ Cookie session `vp_civic`. Contract schema `CivicProfileContract` documents the 
 
 Responses: `TopicList`, `TopicDetail`, `TopicTimelinePage`.  
 Published content only. Explicit `topic_*_links` establish relatedness; aliases never auto-link.  
-`related_act_ids` are published legislative/government `Proposal` ids until `/acts` exists.  
+`related_act_ids` / timeline `act_id` are published legislative/government `Proposal` ids (same ids as `GET /acts/{id}`).  
 Timeline: newest `occurred_on` first, stable `key` dedupe, `offset`/`limit` pagination.  
 404 with the app error envelope (`error.message` = `topic not found`) for unknown slugs; empty `items` when a topic has no published links.
+
+## Parliamentary acts (Milestone 2 — implemented)
+
+| Method | Path | Status |
+| --- | --- | --- |
+| GET | `/acts` | **existing** |
+| GET | `/acts/{act_id}` | **existing** |
+
+Responses: `ParliamentaryActList`, `ParliamentaryActDetail`.  
+Published legislative/government proposals only (never `explicit_promise`, never unpublished drafts).  
+Public `id` equals the underlying `Proposal.id` so topic timelines stay compatible.  
+Chamber/stage/official identifiers come from the `parliamentary_acts` spine when present, otherwise from proposal source rows.  
+Votes are ingested into `parliamentary_votes` (spine only in M2; not yet on the public detail payload).  
+404 `error.message` = `act not found`.
+
+### Milestone 2 release validation (outstanding)
+
+Bounded live imports against official SPARQL were attempted during M2 verification
+and **failed at the source** (graceful `CollectorError`, no DB writes):
+
+| Source | Endpoint | Observed failure |
+| --- | --- | --- |
+| Senato DDL | `https://dati.senato.it/sparql` | HTTP 403 |
+| Camera atti | `https://dati.camera.it/sparql` | HTTP 503 (maintenance) |
+| Camera voti | `https://dati.camera.it/sparql` | HTTP 503 (maintenance) |
+
+**Required before treating Camera/Senato parliamentary ingestion as release-ready:**
+re-run bounded live imports when both endpoints answer SPARQL JSON successfully,
+confirm non-zero observation counts, and confirm idempotent re-run (`unchanged` /
+no duplicate `(source_id, official_identifier)` rows).
+
+Retry (dev / staging only; does not publish):
+
+```bash
+cd /path/to/verapolitica
+export PYTHONPATH=.
+export DATABASE_URL='postgresql+psycopg://USER:PASS@HOST:5432/DB'   # non-prod
+python scripts/run_parliamentary_ingestion.py senato
+python scripts/run_parliamentary_ingestion.py camera
+python scripts/run_parliamentary_ingestion.py camera-votes
+```
+
+Synthetic fixture JSON under `data/fixtures/proposals/` and `data/fixtures/votes/`
+validates parsers/upserts in CI; it is not a substitute for the live retry above
+and must not be approved into production publication.
 
 ## Planned endpoints (still fixtures / later milestones)
 
@@ -96,16 +144,6 @@ Timeline: newest `occurred_on` first, stable `key` dedupe, `offset`/`limit` pagi
 | GET | `/topics/trending` | planned |
 
 Response: `TrendingTopicsPage` (`items`, `window_days`, `generated_at`). Ranking formula TBD in Milestone 4 (document when implemented).
-
-### Parliamentary acts (dedicated read API)
-
-| Method | Path | Status |
-| --- | --- | --- |
-| GET | `/acts` | planned |
-| GET | `/acts/{act_id}` | planned |
-
-Responses: `ParliamentaryActList`, `ParliamentaryActDetail`.  
-Until implemented, FE may use `/proposals` or fixtures under `acts/`. Official URLs should point at Camera/Senato (or Gazzetta), not press aggregators.
 
 ### News classification on feed (Milestone 3 — implemented)
 
@@ -169,7 +207,7 @@ Today FE uses `/feed` + `/feed/posts/{id}` (now with `classification` /
 
 ## Unresolved architectural decisions
 
-1. **Acts vs proposals** — Milestone 1 exposes legislative/government proposal ids as `related_act_ids` / timeline `act_id`. A dedicated `/acts` resource is still open.
+1. **Acts vs proposals** — Resolved in Milestone 2: `/acts` projects published legislative/government `Proposal` rows; dedicated `parliamentary_acts` / `parliamentary_votes` store official spine fields. Promises stay on `/proposals` only.
 2. **Trending formula** — Exact ranking (counts, recency half-life, editorial boost) deferred to Milestone 4.
 3. **News list route** — Whether `/news` is needed or `/feed?kind=editorial` (or equivalent) is enough.
 4. **Profile follows** — Persist `followed_topic_slugs` server-side vs browser-only until Milestone 8.

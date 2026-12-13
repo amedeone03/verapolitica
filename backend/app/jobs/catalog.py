@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.app.core.config import Settings
 from backend.app.jobs.runners import (
     run_camera_history_ingestion,
+    run_camera_proposal_ingestion,
+    run_camera_vote_ingestion,
     run_civic_reminders,
     run_pledge_evidence_matching,
     run_politician_ingestion,
@@ -60,6 +62,18 @@ JOB_CATALOG: dict[str, JobSpec] = {
         "senato-ddl",
         run_proposal_ingestion,
         "schedule_proposals_cron",
+    ),
+    "camera-proposals": JobSpec(
+        "camera-proposals",
+        "camera-ddl",
+        run_camera_proposal_ingestion,
+        "schedule_camera_proposals_cron",
+    ),
+    "camera-votes": JobSpec(
+        "camera-votes",
+        "camera-voti",
+        run_camera_vote_ingestion,
+        "schedule_camera_votes_cron",
     ),
     "territories": JobSpec(
         "territories",

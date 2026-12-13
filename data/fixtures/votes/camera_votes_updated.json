@@ -1,0 +1,36 @@
+{
+  "head": {
+    "vars": [
+      "votazione",
+      "titolo",
+      "descrizione",
+      "data",
+      "favorevoli",
+      "contrari",
+      "astenuti",
+      "presenti",
+      "approvato",
+      "finale",
+      "atto",
+      "scheda"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "votazione": {"type": "uri", "value": "http://dati.camera.it/ocd/votazione.rdf/vs19_synthetic_1"},
+        "titolo": {"type": "literal", "value": "Votazione finale DDL n.100 (aggiornata)"},
+        "descrizione": {"type": "literal", "value": "Votazione finale"},
+        "data": {"type": "literal", "value": "20260215"},
+        "favorevoli": {"type": "literal", "value": "201"},
+        "contrari": {"type": "literal", "value": "149"},
+        "astenuti": {"type": "literal", "value": "10"},
+        "presenti": {"type": "literal", "value": "360"},
+        "approvato": {"type": "literal", "value": "1"},
+        "finale": {"type": "literal", "value": "1"},
+        "atto": {"type": "uri", "value": "http://dati.camera.it/ocd/attocamera.rdf/ac19_synthetic_100"},
+        "scheda": {"type": "uri", "value": "https://documenti.camera.it/votazioni/synthetic-1"}
+      }
+    ]
+  }
+}

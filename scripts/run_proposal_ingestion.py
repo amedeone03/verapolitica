@@ -12,6 +12,7 @@ from backend.app.pipeline.mappers import ProposalMappingError, SenatoProposalMap
 from backend.app.pipeline.parsers import ParserError, SenatoProposalParser
 from backend.app.pipeline.proposal_pipeline import ProposalIngestionPipeline
 from backend.app.services import ProposalService, ProposalServiceError
+from backend.app.services.parliamentary_act_service import ParliamentaryActService
 from backend.app.storage import LocalRawStorage, StorageError
 
 
@@ -55,6 +56,9 @@ def main() -> int:
             mapper=SenatoProposalMapper(),
         ).run(source_id=source.id, source_key=source.key)
         sync = ProposalService(session_factory).sync(ingestion.observations)
+        acts = ParliamentaryActService(session_factory).sync_observations(
+            ingestion.observations
+        )
     except (
         CollectorError,
         ParserError,
@@ -78,6 +82,11 @@ def main() -> int:
                 "normalized_sha256": ingestion.normalized_sha256,
                 "proposal_observation_count": len(ingestion.observations),
                 "sync": sync.model_dump(mode="json"),
+                "acts": {
+                    "created": acts.created,
+                    "updated": acts.updated,
+                    "unchanged": acts.unchanged,
+                },
             },
             indent=2,
         )

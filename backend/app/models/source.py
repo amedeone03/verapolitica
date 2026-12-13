@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from backend.app.models.political_party_source_identifier import (
         PoliticalPartySourceIdentifier,
     )
+    from backend.app.models.parliamentary_act import ParliamentaryAct, ParliamentaryVote
     from backend.app.models.proposal import (
         ProposalEvidence,
         ProposalSourceIdentifier,
@@ -83,6 +84,12 @@ class Source(Base):
         back_populates="source"
     )
     proposal_evidence: Mapped[list["ProposalEvidence"]] = relationship(
+        back_populates="source"
+    )
+    parliamentary_acts: Mapped[list["ParliamentaryAct"]] = relationship(
+        back_populates="source"
+    )
+    parliamentary_votes: Mapped[list["ParliamentaryVote"]] = relationship(
         back_populates="source"
     )
     regions: Mapped[list["Region"]] = relationship(back_populates="source")

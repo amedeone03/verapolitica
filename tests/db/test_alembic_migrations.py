@@ -12,7 +12,8 @@ from backend.app.models import Source  # noqa: F401 — register metadata
 
 from tests.db.conftest import EXPECTED_TABLES, constraint_names, migrate_sqlite
 
-ALEMBIC_CHAIN = (
+# Shared trunk through topics (M1).
+ALEMBIC_LINEAR = (
     "1864a1eb302a",
     "b7c4e2a91f10",
     "c8d5f3b02a21",
@@ -30,20 +31,34 @@ ALEMBIC_CHAIN = (
     "c6f2a8e15d34",
     "g4e8c1a92b70",
     "h5b2c9d84e01",
-    "i7d4e1f06a23",
 )
+
+# Sibling heads after M1: M2 parliamentary spine + M3 news classification.
+ALEMBIC_BRANCH_PARENTS = {
+    "i6c3d0e95f12": "h5b2c9d84e01",
+    "i7d4e1f06a23": "h5b2c9d84e01",
+}
+
+ALEMBIC_MERGE = "j8f5a2b16c34"
+ALEMBIC_HEAD = ALEMBIC_MERGE
 
 
 def test_alembic_chain_is_linear_single_head():
     script = ScriptDirectory.from_config(alembic_config())
-    assert script.get_heads() == [ALEMBIC_CHAIN[-1]]
-    assert script.get_base() == ALEMBIC_CHAIN[0]
-    walked = tuple(revision.revision for revision in script.walk_revisions())
-    assert walked == tuple(reversed(ALEMBIC_CHAIN))
-    for index, revision_id in enumerate(ALEMBIC_CHAIN):
+    assert script.get_heads() == [ALEMBIC_HEAD]
+    assert script.get_base() == ALEMBIC_LINEAR[0]
+
+    for index, revision_id in enumerate(ALEMBIC_LINEAR):
         revision = script.get_revision(revision_id)
-        expected_down = ALEMBIC_CHAIN[index - 1] if index else None
+        expected_down = ALEMBIC_LINEAR[index - 1] if index else None
         assert revision.down_revision == expected_down
+
+    for revision_id, parent in ALEMBIC_BRANCH_PARENTS.items():
+        revision = script.get_revision(revision_id)
+        assert revision.down_revision == parent
+
+    merge = script.get_revision(ALEMBIC_MERGE)
+    assert set(merge.down_revision) == set(ALEMBIC_BRANCH_PARENTS)
 
 
 def test_alembic_upgrade_creates_current_schema(tmp_path):
@@ -62,6 +77,10 @@ def test_alembic_upgrade_creates_current_schema(tmp_path):
         assert "ck_municipalities_istat_code" in municipality_checks
         proposal_ids = constraint_names(engine, "proposal_source_identifiers")
         assert "uq_proposal_source_identity" in proposal_ids
+        editorial_columns = {
+            column["name"] for column in inspect(engine).get_columns("editorial_posts")
+        }
+        assert "classification_code" in editorial_columns
     finally:
         engine.dispose()
 
@@ -86,6 +105,10 @@ def test_alembic_downgrade_and_reupgrade(tmp_path):
             column["name"] for column in inspect(engine).get_columns("municipalities")
         }
         assert "search_primary" in municipality_columns
+        editorial_columns = {
+            column["name"] for column in inspect(engine).get_columns("editorial_posts")
+        }
+        assert "classification_code" in editorial_columns
     finally:
         engine.dispose()
 

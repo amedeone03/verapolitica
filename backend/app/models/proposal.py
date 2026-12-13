@@ -19,6 +19,7 @@ from sqlalchemy.orm import Mapped, Mapper, mapped_column, relationship
 from backend.app.db.base import Base
 
 if TYPE_CHECKING:
+    from backend.app.models.parliamentary_act import ParliamentaryAct
     from backend.app.models.political_party import PoliticalParty
     from backend.app.models.politician import Politician
     from backend.app.models.raw_document import RawDocument
@@ -138,6 +139,9 @@ class Proposal(Base):
     )
     drafts: Mapped[list["ProposalDraft"]] = relationship(
         back_populates="proposal", order_by="ProposalDraft.created_at"
+    )
+    parliamentary_act: Mapped["ParliamentaryAct | None"] = relationship(
+        back_populates="proposal", uselist=False
     )
 
 
