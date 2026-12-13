@@ -13,39 +13,29 @@ from backend.app.jobs.service import IngestionJobConflictError, IngestionJobServ
 from backend.app.models import IngestionJobRun, IngestionJobStatus, IngestionJobTrigger
 from backend.app.schemas.jobs import IngestionJobMetrics
 
-from tests.db.conftest import EXPECTED_TABLES, postgres_url
+from tests.db.conftest import EXPECTED_TABLES, isolated_postgres_database, postgres_url
+from tests.db.test_alembic_migrations import ALEMBIC_LINEAR
 
 
 pytestmark = pytest.mark.postgres
 
+# Relative "-1" is ambiguous under the M2/M3 merge head; step back to the
+# shared pre-branch revision instead.
+_PRE_BRANCH = "h5b2c9d84e01"
+assert _PRE_BRANCH in ALEMBIC_LINEAR
+
 
 def test_postgres_upgrade_and_job_run_roundtrip():
-    url = postgres_url()
-    cfg = alembic_config(url)
-    engine = create_db_engine(url)
-    factory = create_session_factory(engine)
-    try:
-        command.upgrade(cfg, "head")
-        tables = set(inspect(engine).get_table_names())
-        assert EXPECTED_TABLES <= tables
-        assert current_revision(engine) == head_revision(url)
-        with factory() as session:
-            with session.begin():
-                for existing in session.scalars(select(IngestionJobRun)):
-                    session.delete(existing)
-        with factory() as session:
-            with session.begin():
-                session.add(
-                    IngestionJobRun(
-                        job_name="senato",
-                        source_key="senato-repubblica",
-                        status=IngestionJobStatus.RUNNING,
-                        trigger_type=IngestionJobTrigger.CLI,
-                        job_metadata={"note": "postgres"},
-                    )
-                )
-        with factory() as session:
-            with pytest.raises(IntegrityError):
+    with isolated_postgres_database("verapolitica_job_roundtrip") as url:
+        cfg = alembic_config(url)
+        engine = create_db_engine(url)
+        factory = create_session_factory(engine)
+        try:
+            command.upgrade(cfg, "head")
+            tables = set(inspect(engine).get_table_names())
+            assert EXPECTED_TABLES <= tables
+            assert current_revision(engine) == head_revision(url)
+            with factory() as session:
                 with session.begin():
                     session.add(
                         IngestionJobRun(
@@ -53,18 +43,30 @@ def test_postgres_upgrade_and_job_run_roundtrip():
                             source_key="senato-repubblica",
                             status=IngestionJobStatus.RUNNING,
                             trigger_type=IngestionJobTrigger.CLI,
-                            job_metadata={},
+                            job_metadata={"note": "postgres"},
                         )
                     )
-        with factory() as session:
-            with session.begin():
-                for existing in session.scalars(select(IngestionJobRun)):
-                    session.delete(existing)
-        command.downgrade(cfg, "-1")
-        command.upgrade(cfg, "head")
-        assert current_revision(engine) == head_revision(url)
-    finally:
-        engine.dispose()
+            with factory() as session:
+                with pytest.raises(IntegrityError):
+                    with session.begin():
+                        session.add(
+                            IngestionJobRun(
+                                job_name="senato",
+                                source_key="senato-repubblica",
+                                status=IngestionJobStatus.RUNNING,
+                                trigger_type=IngestionJobTrigger.CLI,
+                                job_metadata={},
+                            )
+                        )
+            with factory() as session:
+                with session.begin():
+                    for existing in session.scalars(select(IngestionJobRun)):
+                        session.delete(existing)
+            command.downgrade(cfg, _PRE_BRANCH)
+            command.upgrade(cfg, "head")
+            assert current_revision(engine) == head_revision(url)
+        finally:
+            engine.dispose()
 
 
 def test_postgres_search_exact_and_conservative_typo():

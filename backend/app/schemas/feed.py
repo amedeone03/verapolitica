@@ -4,7 +4,7 @@ from enum import StrEnum
 
 from pydantic import AnyHttpUrl, Field, field_validator, model_validator
 
-from backend.app.models import EditorialPostStatus, FeedScope
+from backend.app.models import EditorialPostStatus, FeedScope, NEWS_CLASSIFICATIONS
 from backend.app.schemas.candidate_profile import ImmutableSchema
 
 
@@ -21,6 +21,13 @@ class FeedFilter(StrEnum):
     REGION = "region"
     PROVINCE = "province"
     MUNICIPALITY = "municipality"
+
+
+class NewsClassification(ImmutableSchema):
+    """Controlled taxonomy chip; unknown codes are rejected by write APIs."""
+
+    code: str = Field(min_length=1, max_length=40, pattern=r"^[a-z][a-z0-9_]*$")
+    label: str = Field(min_length=1, max_length=80)
 
 
 class FeedSource(ImmutableSchema):
@@ -51,6 +58,9 @@ class FeedItem(ImmutableSchema):
     blocks: dict[str, Any] | None = None
     written_by: str | None = None
     verified_by: str | None = None
+    # Milestone 3: optional for legacy / non-editorial items.
+    classification: NewsClassification | None = None
+    topic_slugs: tuple[str, ...] = ()
 
 
 class FeedPage(ImmutableSchema):
@@ -62,6 +72,8 @@ class FeedPage(ImmutableSchema):
     offset: int = Field(ge=0)
     limit: int = Field(ge=1, le=50)
     has_more: bool
+    classification: str | None = None
+    topic: str | None = None
 
 
 class Citation(ImmutableSchema):
@@ -86,6 +98,10 @@ class EditorialPostRequest(ImmutableSchema):
     citations: tuple[Citation, ...] = Field(min_length=1, max_length=10)
     corrects_id: int | None = Field(default=None, gt=0)
     author: str | None = Field(default=None, min_length=1, max_length=100)
+    classification_code: str | None = Field(
+        default=None, min_length=1, max_length=40, pattern=r"^[a-z][a-z0-9_]*$"
+    )
+    topic_slugs: tuple[str, ...] = Field(default=(), max_length=20)
 
     @model_validator(mode="after")
     def _scope_target(self) -> "EditorialPostRequest":
@@ -96,6 +112,17 @@ class EditorialPostRequest(ImmutableSchema):
         }
         if self.scope in targets and targets[self.scope] is None:
             raise ValueError(f"scope {self.scope.value} needs its territory")
+        if self.classification_code is not None and (
+            self.classification_code not in NEWS_CLASSIFICATIONS
+        ):
+            raise ValueError(
+                f"unknown classification_code {self.classification_code!r}"
+            )
+        if len(set(self.topic_slugs)) != len(self.topic_slugs):
+            raise ValueError("topic_slugs must be unique")
+        for slug in self.topic_slugs:
+            if not slug or len(slug) > 80:
+                raise ValueError("invalid topic slug")
         return self
 
 
@@ -120,6 +147,8 @@ class EditorialPostResponse(ImmutableSchema):
     review_note: str | None
     published_at: datetime | None
     created_at: datetime
+    classification: NewsClassification | None = None
+    topic_slugs: tuple[str, ...] = ()
 
 
 class EditorialPostList(ImmutableSchema):

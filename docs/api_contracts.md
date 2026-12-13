@@ -38,9 +38,9 @@ Related longer-form docs: [api-contract.md](api-contract.md) (legacy deep dive),
 | GET | `/feed` | **existing** |
 | GET | `/feed/posts/{post_id}` | **existing** |
 
-Query: `scope` (`all`\|`national`\|`region`\|`province`\|`municipality`), `region`, `province`, `municipality`, `offset`, `limit`, `redazione`, `politicians`, `parties`.
+Query: `scope` (`all`\|`national`\|`region`\|`province`\|`municipality`), `region`, `province`, `municipality`, `offset`, `limit`, `redazione`, `politicians`, `parties`, plus Milestone 3 filters `classification` (controlled news code) and `topic` (topic slug).
 
-Response: `FeedPage` / `FeedItem` (`backend/app/schemas/feed.py`). Published editorial items only.
+Response: `FeedPage` / `FeedItem` (`backend/app/schemas/feed.py`). Published content only. Editorial items may include `classification` and `topic_slugs` (null/`[]` when unclassified / unlinked). Classification/topic filters return matching editorial posts only; unclassified posts remain visible when those filters are omitted.
 
 ### Ask
 
@@ -145,6 +145,13 @@ and must not be approved into production publication.
 
 Response: `TrendingTopicsPage` (`items`, `window_days`, `generated_at`). Ranking formula TBD in Milestone 4 (document when implemented).
 
+### News classification on feed (Milestone 3 — implemented)
+
+Primary classification uses CAP-aligned slug codes (`economia`, `sanita`, …) from
+`NEWS_CLASSIFICATIONS`. Multiple keyword topics use existing `topics` +
+`topic_editorial_post_links`. Editors set both on **pending** drafts via admin
+`/editorial/posts` and redazione `save_news`; published posts stay immutable.
+
 ### News summaries / details (topic-friendly)
 
 | Method | Path | Status |
@@ -152,7 +159,8 @@ Response: `TrendingTopicsPage` (`items`, `window_days`, `generated_at`). Ranking
 | GET | `/news` | planned (optional thin list) |
 | GET | `/news/{news_id}` | planned |
 
-Today FE can use `/feed` + `/feed/posts/{id}`. Planned `NewsSummary` / `NewsDetail` add `classification`, `topic_slugs`, `linked_act_ids` / `linked_acts` without exposing draft/review fields.
+Today FE uses `/feed` + `/feed/posts/{id}` (now with `classification` /
+`topic_slugs`). Planned `NewsSummary` / `NewsDetail` remain optional wrappers.
 
 ## Error examples
 
@@ -203,8 +211,8 @@ Today FE can use `/feed` + `/feed/posts/{id}`. Planned `NewsSummary` / `NewsDeta
 2. **Trending formula** — Exact ranking (counts, recency half-life, editorial boost) deferred to Milestone 4.
 3. **News list route** — Whether `/news` is needed or `/feed?kind=editorial` (or equivalent) is enough.
 4. **Profile follows** — Persist `followed_topic_slugs` server-side vs browser-only until Milestone 8.
-5. **Classification taxonomy** — Final controlled vocabulary codes for Milestone 3.
-6. **Admin write API for topics** — Creating/linking topics is ORM/test-only in Milestone 1; redazione/admin write path TBD.
+5. **Classification taxonomy** — Resolved in Milestone 3: CAP-aligned slug codes in `NEWS_CLASSIFICATIONS` (labels from CAP major topics).
+6. **Admin write API for topics** — Topic *entities* remain create-elsewhere; M3 lets editors associate existing topic slugs on pending news drafts.
 7. **Alias suggestion API** — Aliases are stored and returned but no public “suggest by alias” endpoint yet.
 
 ## Out of scope for Milestone 0

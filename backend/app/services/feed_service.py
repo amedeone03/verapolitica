@@ -33,14 +33,24 @@ from backend.app.models import (
     FeedScope,
     GeographicScopeType,
     Municipality,
+    NEWS_CLASSIFICATIONS,
     PledgeAssessment,
     Proposal,
     ProposalStatusEvent,
     Referendum,
     Region,
+    Topic,
+    TopicEditorialPostLink,
 )
 from backend.app.services.redazione import card as card_module
-from backend.app.schemas.feed import FeedFilter, FeedItem, FeedItemKind, FeedPage, FeedSource
+from backend.app.schemas.feed import (
+    FeedFilter,
+    FeedItem,
+    FeedItemKind,
+    FeedPage,
+    FeedSource,
+    NewsClassification,
+)
 
 PROPOSAL_STATUS_IT = {
     "announced": "annunciata",
@@ -353,12 +363,30 @@ class FeedService:
             )
         return items
 
-    def _posts(self, cap: int) -> list[FeedItem]:
+    def _posts(
+        self,
+        cap: int,
+        *,
+        classification: str | None = None,
+        topic_slug: str | None = None,
+    ) -> list[FeedItem]:
+        query = select(EditorialPost).where(
+            EditorialPost.status == EditorialPostStatus.PUBLISHED
+        )
+        if classification is not None:
+            query = query.where(EditorialPost.classification_code == classification)
+        if topic_slug is not None:
+            query = (
+                query.join(
+                    TopicEditorialPostLink,
+                    TopicEditorialPostLink.editorial_post_id == EditorialPost.id,
+                )
+                .join(Topic, Topic.id == TopicEditorialPostLink.topic_id)
+                .where(Topic.slug == topic_slug)
+            )
         posts = list(
             self.session.scalars(
-                select(EditorialPost)
-                .where(EditorialPost.status == EditorialPostStatus.PUBLISHED)
-                .order_by(EditorialPost.published_at.desc(), EditorialPost.id.desc())
+                query.order_by(EditorialPost.published_at.desc(), EditorialPost.id.desc())
                 .limit(cap)
             )
         )
@@ -375,18 +403,30 @@ class FeedService:
         redazione_only: bool = False,
         follow_politicians: frozenset[int] = frozenset(),
         follow_parties: frozenset[int] = frozenset(),
+        classification: str | None = None,
+        topic_slug: str | None = None,
     ) -> FeedPage:
+        if classification is not None and classification not in NEWS_CLASSIFICATIONS:
+            raise FeedValidationError(f"unknown classification {classification!r}")
+        if topic_slug is not None:
+            topic = self.session.scalar(select(Topic).where(Topic.slug == topic_slug))
+            if topic is None:
+                raise FeedValidationError(f"topic {topic_slug!r} not found")
+        # Classification / topic filters apply to editorial posts only.
+        news_filters = classification is not None or topic_slug is not None
         # Every source is newest-first, so its first offset+limit+1 rows can
         # fill this page. Zone filtering drops local rows, so those over-fetch.
         cap = offset + limit + 1
         local_cap = cap * 4
         candidates: list[FeedItem] = []
-        if not redazione_only:
+        if not redazione_only and not news_filters:
             if feed_filter in (FeedFilter.ALL, FeedFilter.NATIONAL):
                 candidates += self._proposal_events(cap)
                 candidates += self._pledge_verdicts(cap)
             candidates += self._referendums(local_cap)
-        candidates += self._posts(local_cap)
+        candidates += self._posts(
+            local_cap, classification=classification, topic_slug=topic_slug
+        )
         accepted = [item for item in candidates if self._accepts(feed_filter, zone, item)]
         if follow_politicians or follow_parties:
             # "Per te": news about the people and parties the reader follows,
@@ -407,6 +447,8 @@ class FeedService:
             offset=offset,
             limit=limit,
             has_more=len(window) > limit,
+            classification=classification,
+            topic=topic_slug,
         )
 
     def post(self, post_id: int) -> FeedItem | None:
@@ -430,10 +472,17 @@ class FeedService:
         return {**base, **composed, "type_label": composed["category_label"], "composed": True}
 
     def _posts_for(self, posts: list[EditorialPost]) -> Iterator[FeedItem]:
+        topic_map = self._topic_slugs_for([post.id for post in posts])
         for post in posts:
             municipality = (
                 self.session.get(Municipality, post.municipality_id) if post.municipality_id else None
             )
+            classification = None
+            if post.classification_code and post.classification_code in NEWS_CLASSIFICATIONS:
+                classification = NewsClassification(
+                    code=post.classification_code,
+                    label=NEWS_CLASSIFICATIONS[post.classification_code],
+                )
             yield FeedItem(
                 key=f"editorial-{post.id}",
                 kind=FeedItemKind.EDITORIAL,
@@ -453,7 +502,23 @@ class FeedService:
                 card=self._post_card(post),
                 written_by=post.created_by if post.created_by in self.public_names else None,
                 verified_by=post.reviewed_by if post.reviewed_by in self.public_names else None,
+                classification=classification,
+                topic_slugs=topic_map.get(post.id, ()),
             )
+
+    def _topic_slugs_for(self, post_ids: list[int]) -> dict[int, tuple[str, ...]]:
+        if not post_ids:
+            return {}
+        rows = self.session.execute(
+            select(TopicEditorialPostLink.editorial_post_id, Topic.slug)
+            .join(Topic, Topic.id == TopicEditorialPostLink.topic_id)
+            .where(TopicEditorialPostLink.editorial_post_id.in_(post_ids))
+            .order_by(Topic.slug.asc())
+        ).all()
+        grouped: dict[int, list[str]] = {post_id: [] for post_id in post_ids}
+        for post_id, slug in rows:
+            grouped.setdefault(post_id, []).append(slug)
+        return {post_id: tuple(slugs) for post_id, slugs in grouped.items()}
 
 
 

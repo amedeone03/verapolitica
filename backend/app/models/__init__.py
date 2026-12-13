@@ -166,6 +166,11 @@ from backend.app.models.pledge import (
     PledgeEvidenceCandidate,
     PledgeEvidenceCandidateStatus,
 )
+from backend.app.models.news_classification import (
+    NEWS_CLASSIFICATIONS,
+    is_valid_news_classification,
+    news_classification_label,
+)
 from backend.app.models.parliamentary_act import (
     ParliamentaryAct,
     ParliamentaryChamber,
@@ -313,6 +318,9 @@ __all__ = [
     "ProfileContentKind",
     "ProfileContentStatus",
     "ProfileSourceKind",
+    "NEWS_CLASSIFICATIONS",
+    "is_valid_news_classification",
+    "news_classification_label",
     "ParliamentaryAct",
     "ParliamentaryChamber",
     "ParliamentaryVote",

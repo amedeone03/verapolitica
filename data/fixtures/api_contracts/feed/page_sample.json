@@ -27,10 +27,17 @@
       "card": null,
       "blocks": null,
       "written_by": "Redattore demo",
-      "verified_by": "Verificatore demo"
+      "verified_by": "Verificatore demo",
+      "classification": {
+        "code": "economia",
+        "label": "Economia"
+      },
+      "topic_slugs": ["superbollo"]
     }
   ],
   "offset": 0,
   "limit": 20,
-  "has_more": false
+  "has_more": false,
+  "classification": null,
+  "topic": null
 }

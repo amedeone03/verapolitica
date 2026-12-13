@@ -15,7 +15,14 @@ from pydantic import AnyHttpUrl, Field, field_validator
 from backend.app.models import FeedScope, ProposalStatus
 from backend.app.schemas.ask import AskRequest, AskResponse, AskResultItem, AskSource
 from backend.app.schemas.candidate_profile import ImmutableSchema
-from backend.app.schemas.feed import FeedFilter, FeedItem, FeedItemKind, FeedPage, FeedSource
+from backend.app.schemas.feed import (
+    FeedFilter,
+    FeedItem,
+    FeedItemKind,
+    FeedPage,
+    FeedSource,
+    NewsClassification,
+)
 
 
 class ContractStatus(StrEnum):
@@ -145,14 +152,7 @@ class ParliamentaryActList(ImmutableSchema):
     has_more: bool
 
 
-# --- News summaries / details (planned public shapes; feed exists today) ----------
-
-
-class NewsClassification(ImmutableSchema):
-    """Controlled taxonomy chip; unknown codes are rejected by future APIs."""
-
-    code: str = Field(min_length=1, max_length=40, pattern=r"^[a-z][a-z0-9_]*$")
-    label: str = Field(min_length=1, max_length=80)
+# --- News summaries / details (planned public shapes; feed + classification exist) -
 
 
 class NewsSummary(ImmutableSchema):
