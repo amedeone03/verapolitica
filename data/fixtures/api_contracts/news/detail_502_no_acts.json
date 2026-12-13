@@ -1,0 +1,22 @@
+{
+  "id": 502,
+  "title": "Approfondimento bonus colonnine: ancora senza DDL collegato",
+  "detail": "Esempio di notizia pubblicata senza atti collegati.",
+  "occurred_on": "2026-12-10",
+  "scope": "national",
+  "url": "/app/?post=502",
+  "classification": {
+    "code": "economia",
+    "label": "Economia"
+  },
+  "topic_slugs": ["superbollo"],
+  "linked_act_ids": [],
+  "sources": [],
+  "written_by": "Redattore demo",
+  "verified_by": "Verificatore demo",
+  "body": "Nessun voto d'aula o disegno di legge è ancora collegato a questa notizia nella fixture.",
+  "blocks": null,
+  "politicians": [],
+  "parties": [],
+  "linked_acts": []
+}

@@ -1,0 +1,28 @@
+{
+  "answer": "VeraPolitica ha dati pubblicati sul tema fiscale automobilistico solo come fixture di sviluppo. Consulta le fonti ufficiali collegate.",
+  "intent": "topic",
+  "entities": {
+    "topic": "superbollo"
+  },
+  "results": [
+    {
+      "type": "proposal",
+      "id": 101,
+      "title": "Disposizioni in materia di fiscalità automobilistica (fixture)",
+      "verdict": null,
+      "public_verdict_label": null,
+      "url": "/app/?act=101"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Camera — open data",
+      "url": "https://dati.camera.it/",
+      "excerpt": "Fonte ufficiale di riferimento per la fixture."
+    }
+  ],
+  "generated_by_ai": false,
+  "fallback": false,
+  "prompt_version": "ask_verapolitica_v1",
+  "model": null
+}

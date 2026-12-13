@@ -1,0 +1,10 @@
+{
+  "slug": "superbollo",
+  "title": "Superbollo e manovra auto",
+  "summary": "Novità fiscali su autoveicoli ad alta potenza e misure collegate in manovra.",
+  "aliases": ["super bollo", "bollo auto", "tassa potenza"],
+  "item_count": 3,
+  "description": "Thread sintetico per lo sviluppo FE: collega notizie pubblicate e un atto parlamentare fittizio ispirato a dati Camera/Senato.",
+  "related_act_ids": [101],
+  "related_news_ids": [501, 502]
+}

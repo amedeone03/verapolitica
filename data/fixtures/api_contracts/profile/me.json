@@ -1,0 +1,25 @@
+{
+  "id": 7,
+  "email": "lettore.demo@example.com",
+  "display_name": "Lettore demo",
+  "member": null,
+  "zone": {
+    "region_id": 12,
+    "region_name": "Lazio",
+    "municipality_id": null
+  },
+  "favorites": [
+    {
+      "politician_id": 206,
+      "name": "Giorgia Meloni"
+    }
+  ],
+  "parties": [],
+  "saved": [
+    {
+      "post_id": 501
+    }
+  ],
+  "shared": [],
+  "followed_topic_slugs": ["superbollo"]
+}

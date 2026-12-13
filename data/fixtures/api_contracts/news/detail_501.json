@@ -1,0 +1,52 @@
+{
+  "id": 501,
+  "title": "Manovra: ipotesi di stop al superbollo per auto ad alta potenza",
+  "detail": "Notizia di redazione collegata all'atto in Commissione Bilancio.",
+  "occurred_on": "2026-12-12",
+  "scope": "national",
+  "url": "/app/?post=501",
+  "classification": {
+    "code": "economia",
+    "label": "Economia"
+  },
+  "topic_slugs": ["superbollo"],
+  "linked_act_ids": [101],
+  "sources": [
+    {
+      "title": "Camera dei deputati — open data",
+      "url": "https://dati.camera.it/",
+      "excerpt": null
+    }
+  ],
+  "written_by": "Redattore demo",
+  "verified_by": "Verificatore demo",
+  "body": "Testo pubblico di prova. Nessuna nota di revisione interna.",
+  "blocks": {
+    "sommario": "Stop al superbollo e altre misure auto in manovra (fixture).",
+    "fatto": "La Commissione Bilancio esamina proposte collegate alla fiscalità auto."
+  },
+  "politicians": [
+    {
+      "id": 206,
+      "name": "Giorgia Meloni"
+    }
+  ],
+  "parties": [
+    {
+      "id": 1,
+      "name": "Fratelli d'Italia"
+    }
+  ],
+  "linked_acts": [
+    {
+      "id": 101,
+      "chamber": "camera",
+      "official_identifier": "fixture-camera-manovra-auto-2026",
+      "title": "Disposizioni in materia di fiscalità automobilistica (fixture)",
+      "stage_label": "in Commissione Bilancio",
+      "status": "under_review",
+      "official_url": "https://dati.camera.it/",
+      "updated_on": "2026-12-11"
+    }
+  ]
+}

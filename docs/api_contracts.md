@@ -1,0 +1,170 @@
+# API contracts (Milestone 0)
+
+Shared FE/BE contracts for VeraPolitica. This document distinguishes **existing**
+routes (implemented today) from **planned** routes (schemas + fixtures only).
+
+Evidence-first boundary: public JSON never includes drafts, rejection notes,
+admin review comments, raw-document IDs, storage paths, or unpublished rows.
+
+Pydantic contract schemas (for fixtures / future wiring):
+`backend/app/schemas/api_contracts.py`.
+
+Synthetic FE fixtures (not production data):
+`data/fixtures/api_contracts/`.
+
+Related longer-form docs: [api-contract.md](api-contract.md) (legacy deep dive),
+[ask_verapolitica.md](ask_verapolitica.md), [civic-features.md](civic-features.md).
+
+## Conventions
+
+| Topic | Rule |
+| --- | --- |
+| Pagination | `offset` ≥ 0, `limit` 1–50 (unless noted), `has_more` boolean; optional `total` |
+| Nulls | Absent optional relations use `null` or `[]`; never omit required keys in fixtures |
+| Citations | `title` + `https` `url`; optional `excerpt` ≤ 600 chars |
+| Errors | FastAPI-style `{ "detail": "..." }` or validation `{ "detail": [ ... ] }`; 404 for missing public ids; 401/403 for civic auth |
+| IDs | Positive integers for internal public ids; topic identity is `slug` |
+| Status | Planned routes must not be called in production clients until implemented |
+
+## Existing endpoints (reuse)
+
+### Feed
+
+| Method | Path | Status |
+| --- | --- | --- |
+| GET | `/feed` | **existing** |
+| GET | `/feed/posts/{post_id}` | **existing** |
+
+Query: `scope` (`all`\|`national`\|`region`\|`province`\|`municipality`), `region`, `province`, `municipality`, `offset`, `limit`, `redazione`, `politicians`, `parties`.
+
+Response: `FeedPage` / `FeedItem` (`backend/app/schemas/feed.py`). Published editorial items only.
+
+### Ask
+
+| Method | Path | Status |
+| --- | --- | --- |
+| POST | `/ask` | **existing** |
+
+Body: `{ "question": "...", "pledge_ids": [] }` (`AskRequest`).  
+Response: `AskResponse` — `answer`, `intent`, `entities`, `results`, `sources`, `generated_by_ai`, `fallback`, `prompt_version`, `model`.
+
+Answers only over published data; works with LLM disabled (`fallback: true`).
+
+### Proposals / pledges (parliamentary-adjacent today)
+
+| Method | Path | Status |
+| --- | --- | --- |
+| GET | `/proposals` | **existing** |
+| GET | `/proposals/{proposal_id}` | **existing** |
+
+Published proposals only. Prefer these until planned `/acts` lands; fixtures map synthetic acts to the same public field spirit.
+
+### Civic profile
+
+| Method | Path | Status |
+| --- | --- | --- |
+| GET | `/auth/me` | **existing** |
+| PUT | `/auth/profile` | **existing** |
+| POST | `/auth/register` \| `/login` \| `/logout` | **existing** |
+
+Cookie session `vp_civic`. Contract schema `CivicProfileContract` documents the public profile bag (no secrets). `followed_topic_slugs` is **planned** on the profile payload (may be absent until Milestone 8).
+
+### Other existing public surfaces (summary)
+
+`/politicians`, `/search`, `/regions`, `/municipalities`, `/territories`, `/archive/*`, `/parliament/*`, `/political-parties/*`, `/parliamentary-groups/*`, civic referendums/glossary — see [api-contract.md](api-contract.md). Admin and `/redazione/api/*` are **not** public contracts for the citizen FE.
+
+## Planned endpoints (fixtures only in Milestone 0)
+
+### Topics / keyword-threads
+
+| Method | Path | Status |
+| --- | --- | --- |
+| GET | `/topics` | planned |
+| GET | `/topics/{slug}` | planned |
+| GET | `/topics/{slug}/timeline` | planned |
+
+Responses: `TopicList`, `TopicDetail`, `TopicTimelinePage`.  
+Timeline events are typed (`news`, `proposal_status`, `pledge_verdict`, `act`) and may reference `news_id` / `act_id` / `proposal_id` when known.
+
+### Trending topics
+
+| Method | Path | Status |
+| --- | --- | --- |
+| GET | `/topics/trending` | planned |
+
+Response: `TrendingTopicsPage` (`items`, `window_days`, `generated_at`). Ranking formula TBD in Milestone 4 (document when implemented).
+
+### Parliamentary acts (dedicated read API)
+
+| Method | Path | Status |
+| --- | --- | --- |
+| GET | `/acts` | planned |
+| GET | `/acts/{act_id}` | planned |
+
+Responses: `ParliamentaryActList`, `ParliamentaryActDetail`.  
+Until implemented, FE may use `/proposals` or fixtures under `acts/`. Official URLs should point at Camera/Senato (or Gazzetta), not press aggregators.
+
+### News summaries / details (topic-friendly)
+
+| Method | Path | Status |
+| --- | --- | --- |
+| GET | `/news` | planned (optional thin list) |
+| GET | `/news/{news_id}` | planned |
+
+Today FE can use `/feed` + `/feed/posts/{id}`. Planned `NewsSummary` / `NewsDetail` add `classification`, `topic_slugs`, `linked_act_ids` / `linked_acts` without exposing draft/review fields.
+
+## Error examples
+
+```json
+{ "detail": "published post not found" }
+```
+
+```json
+{
+  "detail": [
+    {
+      "type": "string_too_short",
+      "loc": ["body", "question"],
+      "msg": "String should have at least 1 character",
+      "input": ""
+    }
+  ]
+}
+```
+
+## Fixture map
+
+| File | Schema | Notes |
+| --- | --- | --- |
+| `manifest.json` | `ContractFixtureManifest` | Index |
+| `topics/list.json` | `TopicList` | Includes `superbollo` |
+| `topics/list_empty.json` | `TopicList` | Empty page |
+| `topics/superbollo_detail.json` | `TopicDetail` | Cross-refs news + acts |
+| `topics/superbollo_timeline.json` | `TopicTimelinePage` | Populated timeline |
+| `topics/superbollo_timeline_empty.json` | `TopicTimelinePage` | Topic exists, no events |
+| `trending/window_7d.json` | `TrendingTopicsPage` | Sample scores |
+| `trending/empty.json` | `TrendingTopicsPage` | No trends |
+| `acts/list.json` | `ParliamentaryActList` | Synthetic Camera/Senato acts |
+| `acts/detail_101.json` | `ParliamentaryActDetail` | Superbollo-related act |
+| `news/list.json` | `NewsList` | Published-only summaries |
+| `news/detail_501.json` | `NewsDetail` | With linked acts |
+| `news/detail_502_no_acts.json` | `NewsDetail` | Honest empty parliamentary links |
+| `ask/response_published.json` | `AskResponse` | Deterministic-style answer |
+| `ask/response_fallback.json` | `AskResponse` | `fallback: true` |
+| `profile/me.json` | `CivicProfileContract` | Logged-in sample |
+| `profile/me_minimal.json` | `CivicProfileContract` | Sparse profile |
+| `feed/page_sample.json` | `FeedPage` | Existing shape sample |
+| `errors/not_found.json` | — | Example 404 body |
+
+## Unresolved architectural decisions
+
+1. **Acts vs proposals** — Whether `/acts` is a new resource or a filtered view of `/proposals` (legislative_proposal only).
+2. **Trending formula** — Exact ranking (counts, recency half-life, editorial boost) deferred to Milestone 4.
+3. **News list route** — Whether `/news` is needed or `/feed?kind=editorial` (or equivalent) is enough.
+4. **Profile follows** — Persist `followed_topic_slugs` server-side vs browser-only until Milestone 8.
+5. **Classification taxonomy** — Final controlled vocabulary codes for Milestone 3.
+6. **Timeline relatedness** — Alias/entity linking rules beyond keyword overlap (Milestone 1).
+
+## Out of scope for Milestone 0
+
+No new HTTP routes, collectors, Alembic migrations, AI agents, frontend views, `app.js` rewrites, or Docker changes.

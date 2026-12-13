@@ -1,0 +1,12 @@
+{
+  "id": 8,
+  "email": "minimo@example.com",
+  "display_name": null,
+  "member": null,
+  "zone": null,
+  "favorites": [],
+  "parties": [],
+  "saved": [],
+  "shared": [],
+  "followed_topic_slugs": []
+}

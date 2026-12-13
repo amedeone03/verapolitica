@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "id": 101,
+      "chamber": "camera",
+      "official_identifier": "fixture-camera-manovra-auto-2026",
+      "title": "Disposizioni in materia di fiscalità automobilistica (fixture)",
+      "stage_label": "in Commissione Bilancio",
+      "status": "under_review",
+      "official_url": "https://dati.camera.it/",
+      "updated_on": "2026-12-11"
+    },
+    {
+      "id": 102,
+      "chamber": "senato",
+      "official_identifier": "fixture-senato-ddl-cyber-2026",
+      "title": "Misure in materia di cybersecurity (fixture)",
+      "stage_label": "assegnato",
+      "status": "assigned",
+      "official_url": "https://dati.senato.it/",
+      "updated_on": "2026-12-09"
+    }
+  ],
+  "offset": 0,
+  "limit": 20,
+  "has_more": false
+}

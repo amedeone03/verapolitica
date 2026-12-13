@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "slug": "superbollo",
+      "title": "Superbollo e manovra auto",
+      "summary": "Novità fiscali su autoveicoli ad alta potenza e misure collegate in manovra.",
+      "aliases": ["super bollo", "bollo auto", "tassa potenza"],
+      "item_count": 3
+    },
+    {
+      "slug": "liste-attesa",
+      "title": "Liste d'attesa sanitarie",
+      "summary": null,
+      "aliases": ["liste di attesa", "ssn tempi"],
+      "item_count": 0
+    }
+  ],
+  "offset": 0,
+  "limit": 20,
+  "has_more": false
+}

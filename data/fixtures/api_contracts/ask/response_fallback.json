@@ -1,0 +1,11 @@
+{
+  "answer": "VeraPolitica può rispondere su politici, promesse e stati già pubblicati. Per questa domanda non ci sono abbastanza dati pubblicati.",
+  "intent": "unsupported",
+  "entities": {},
+  "results": [],
+  "sources": [],
+  "generated_by_ai": false,
+  "fallback": true,
+  "prompt_version": "ask_verapolitica_v1",
+  "model": null
+}

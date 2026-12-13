@@ -1,0 +1,36 @@
+{
+  "filter": "all",
+  "region_id": null,
+  "province_abbreviation": null,
+  "municipality_id": null,
+  "items": [
+    {
+      "key": "editorial:501",
+      "kind": "editorial",
+      "occurred_on": "2026-12-12",
+      "title": "Manovra: ipotesi di stop al superbollo per auto ad alta potenza",
+      "detail": "Notizia di redazione collegata all'atto in Commissione Bilancio.",
+      "url": "/app/?post=501",
+      "scope": "national",
+      "region_id": null,
+      "region_name": null,
+      "province_abbreviation": null,
+      "municipality_id": null,
+      "municipality_name": null,
+      "sources": [
+        {
+          "title": "Camera dei deputati — open data",
+          "url": "https://dati.camera.it/"
+        }
+      ],
+      "label": null,
+      "card": null,
+      "blocks": null,
+      "written_by": "Redattore demo",
+      "verified_by": "Verificatore demo"
+    }
+  ],
+  "offset": 0,
+  "limit": 20,
+  "has_more": false
+}

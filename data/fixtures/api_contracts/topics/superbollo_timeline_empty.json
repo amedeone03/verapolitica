@@ -1,0 +1,13 @@
+{
+  "topic": {
+    "slug": "superbollo",
+    "title": "Superbollo e manovra auto",
+    "summary": "Novità fiscali su autoveicoli ad alta potenza e misure collegate in manovra.",
+    "aliases": ["super bollo", "bollo auto", "tassa potenza"],
+    "item_count": 0
+  },
+  "items": [],
+  "offset": 0,
+  "limit": 20,
+  "has_more": false
+}

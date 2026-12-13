@@ -1,0 +1,23 @@
+{
+  "version": "api-contracts/m0-v1",
+  "description": "Synthetic Milestone 0 fixtures for FE development. Not production data.",
+  "fixtures": [
+    {"path": "topics/list.json", "schema": "TopicList"},
+    {"path": "topics/list_empty.json", "schema": "TopicList"},
+    {"path": "topics/superbollo_detail.json", "schema": "TopicDetail"},
+    {"path": "topics/superbollo_timeline.json", "schema": "TopicTimelinePage"},
+    {"path": "topics/superbollo_timeline_empty.json", "schema": "TopicTimelinePage"},
+    {"path": "trending/window_7d.json", "schema": "TrendingTopicsPage"},
+    {"path": "trending/empty.json", "schema": "TrendingTopicsPage"},
+    {"path": "acts/list.json", "schema": "ParliamentaryActList"},
+    {"path": "acts/detail_101.json", "schema": "ParliamentaryActDetail"},
+    {"path": "news/list.json", "schema": "NewsList"},
+    {"path": "news/detail_501.json", "schema": "NewsDetail"},
+    {"path": "news/detail_502_no_acts.json", "schema": "NewsDetail"},
+    {"path": "ask/response_published.json", "schema": "AskResponse"},
+    {"path": "ask/response_fallback.json", "schema": "AskResponse"},
+    {"path": "profile/me.json", "schema": "CivicProfileContract"},
+    {"path": "profile/me_minimal.json", "schema": "CivicProfileContract"},
+    {"path": "feed/page_sample.json", "schema": "FeedPage"}
+  ]
+}
