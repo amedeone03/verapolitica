@@ -40,7 +40,9 @@ ALEMBIC_BRANCH_PARENTS = {
 }
 
 ALEMBIC_MERGE = "j8f5a2b16c34"
-ALEMBIC_HEAD = ALEMBIC_MERGE
+# Post-merge linear trunk (Milestone 5+).
+ALEMBIC_POST_MERGE = ("k9a6b3c27d45",)
+ALEMBIC_HEAD = ALEMBIC_POST_MERGE[-1]
 
 
 def test_alembic_chain_is_linear_single_head():
@@ -59,6 +61,11 @@ def test_alembic_chain_is_linear_single_head():
 
     merge = script.get_revision(ALEMBIC_MERGE)
     assert set(merge.down_revision) == set(ALEMBIC_BRANCH_PARENTS)
+
+    post_merge = (ALEMBIC_MERGE, *ALEMBIC_POST_MERGE)
+    for index, revision_id in enumerate(ALEMBIC_POST_MERGE):
+        revision = script.get_revision(revision_id)
+        assert revision.down_revision == post_merge[index]
 
 
 def test_alembic_upgrade_creates_current_schema(tmp_path):

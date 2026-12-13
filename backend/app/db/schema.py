@@ -72,6 +72,7 @@ def prepare_sqlite_schema(engine: Engine) -> None:
 # create_all creates missing tables but never alters existing ones.
 _LATE_SQLITE_COLUMNS = (
     ("editorial_posts", "blocks", "JSON"),
+    ("editorial_posts", "classification_code", "VARCHAR(40)"),
     ("politician_proceedings", "category", "VARCHAR(20) NOT NULL DEFAULT 'proceeding'"),
 )
 

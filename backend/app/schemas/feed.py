@@ -4,8 +4,27 @@ from enum import StrEnum
 
 from pydantic import AnyHttpUrl, Field, field_validator, model_validator
 
-from backend.app.models import EditorialPostStatus, FeedScope, NEWS_CLASSIFICATIONS
+from backend.app.models import EditorialPostStatus, FeedScope, NEWS_CLASSIFICATIONS, ProposalStatus
 from backend.app.schemas.candidate_profile import ImmutableSchema
+
+
+class FeedLinkedActChamber(StrEnum):
+    CAMERA = "camera"
+    SENATO = "senato"
+    BICAMERAL = "bicameral"
+
+
+class FeedLinkedAct(ImmutableSchema):
+    """Published parliamentary act summary embedded on feed/news payloads."""
+
+    id: int = Field(gt=0)
+    chamber: FeedLinkedActChamber
+    official_identifier: str = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=1, max_length=1000)
+    stage_label: str = Field(min_length=1, max_length=300)
+    status: ProposalStatus | None = None
+    official_url: AnyHttpUrl | None = None
+    updated_on: date | None = None
 
 
 class FeedItemKind(StrEnum):
@@ -61,6 +80,8 @@ class FeedItem(ImmutableSchema):
     # Milestone 3: optional for legacy / non-editorial items.
     classification: NewsClassification | None = None
     topic_slugs: tuple[str, ...] = ()
+    # Milestone 5: explicit published act links (empty when none / non-editorial).
+    linked_acts: tuple[FeedLinkedAct, ...] = ()
 
 
 class FeedPage(ImmutableSchema):
@@ -102,6 +123,7 @@ class EditorialPostRequest(ImmutableSchema):
         default=None, min_length=1, max_length=40, pattern=r"^[a-z][a-z0-9_]*$"
     )
     topic_slugs: tuple[str, ...] = Field(default=(), max_length=20)
+    linked_act_ids: tuple[int, ...] = Field(default=(), max_length=20)
 
     @model_validator(mode="after")
     def _scope_target(self) -> "EditorialPostRequest":
@@ -123,6 +145,11 @@ class EditorialPostRequest(ImmutableSchema):
         for slug in self.topic_slugs:
             if not slug or len(slug) > 80:
                 raise ValueError("invalid topic slug")
+        if len(set(self.linked_act_ids)) != len(self.linked_act_ids):
+            raise ValueError("linked_act_ids must be unique")
+        for act_id in self.linked_act_ids:
+            if act_id <= 0:
+                raise ValueError("linked_act_ids must be positive")
         return self
 
 
@@ -149,6 +176,7 @@ class EditorialPostResponse(ImmutableSchema):
     created_at: datetime
     classification: NewsClassification | None = None
     topic_slugs: tuple[str, ...] = ()
+    linked_act_ids: tuple[int, ...] = ()
 
 
 class EditorialPostList(ImmutableSchema):

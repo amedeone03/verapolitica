@@ -91,6 +91,7 @@ EXPECTED_TABLES = frozenset(
         "topic_proposal_links",
         "parliamentary_acts",
         "parliamentary_votes",
+        "editorial_post_act_links",
     }
 )
 

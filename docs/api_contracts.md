@@ -100,8 +100,10 @@ Timeline: newest `occurred_on` first, stable `key` dedupe, `offset`/`limit` pagi
 Responses: `ParliamentaryActList`, `ParliamentaryActDetail`.  
 Published legislative/government proposals only (never `explicit_promise`, never unpublished drafts).  
 Public `id` equals the underlying `Proposal.id` so topic timelines stay compatible.  
-Chamber/stage/official identifiers come from the `parliamentary_acts` spine when present, otherwise from proposal source rows.  
-Votes are ingested into `parliamentary_votes` (spine only in M2; not yet on the public detail payload).  
+Chamber/stage/official identifiers come from the `parliamentary_acts` spine when present, otherwise from proposal source rows.
+`ParliamentaryActDetail.linked_votes` lists votes verified by matching
+`parliamentary_votes.act_official_identifier` (or `act_id`) to the act spine
+official identifier; empty when the spine/votes are unavailable.
 404 `error.message` = `act not found`.
 
 ### Milestone 2 release validation (outstanding)
@@ -170,6 +172,21 @@ Primary classification uses CAP-aligned slug codes (`economia`, `sanita`, …) f
 `topic_editorial_post_links`. Editors set both on **pending** drafts via admin
 `/editorial/posts` and redazione `save_news`; published posts stay immutable.
 
+## Parliamentary context on news (Milestone 5 — implemented)
+
+Explicit `editorial_post_act_links` tie news drafts to published acts. Public act
+id remains `Proposal.id` (same as `GET /acts/{id}`).
+
+| Surface | Behaviour |
+| --- | --- |
+| Admin `POST/PUT /editorial/posts` | `linked_act_ids` on **pending** drafts only; unknown/unpublished/non-act ids rejected |
+| Redazione `save_news` | Same field; published posts remain immutable |
+| `GET /feed` / `GET /feed/posts/{id}` | `linked_acts` summaries for published posts (`[]` when none) |
+| `GET /acts/{id}` | `linked_votes` via official identifiers; `related_news_ids` includes explicit post links + topic co-occurrence |
+
+Dedup: unique `(editorial_post_id, proposal_id)` and unique vote `official_identifier` on read.
+Backward compatible: omitted links yield empty lists; list endpoints keep prior shapes.
+
 ### News summaries / details (topic-friendly)
 
 | Method | Path | Status |
@@ -177,8 +194,8 @@ Primary classification uses CAP-aligned slug codes (`economia`, `sanita`, …) f
 | GET | `/news` | planned (optional thin list) |
 | GET | `/news/{news_id}` | planned |
 
-Today FE uses `/feed` + `/feed/posts/{id}` (now with `classification` /
-`topic_slugs`). Planned `NewsSummary` / `NewsDetail` remain optional wrappers.
+Today FE uses `/feed` + `/feed/posts/{id}` (now with `classification`,
+`topic_slugs`, `linked_acts`). Planned `NewsSummary` / `NewsDetail` remain optional wrappers.
 
 ## Error examples
 
