@@ -43,6 +43,7 @@ from backend.app.models import (
     Region,
     Topic,
     TopicEditorialPostLink,
+    TopicProposalLink,
 )
 from backend.app.services.parliamentary_act_service import ACT_PROPOSAL_TYPES
 from backend.app.services.public_parliamentary_act_service import (
@@ -411,6 +412,8 @@ class FeedService:
         redazione_only: bool = False,
         follow_politicians: frozenset[int] = frozenset(),
         follow_parties: frozenset[int] = frozenset(),
+        follow_topics: frozenset[str] = frozenset(),
+        follows_only: bool = False,
         classification: str | None = None,
         topic_slug: str | None = None,
     ) -> FeedPage:
@@ -431,12 +434,36 @@ class FeedService:
             if feed_filter in (FeedFilter.ALL, FeedFilter.NATIONAL):
                 candidates += self._proposal_events(cap)
                 candidates += self._pledge_verdicts(cap)
-            candidates += self._referendums(local_cap)
+            if not follows_only:
+                candidates += self._referendums(local_cap)
         candidates += self._posts(
             local_cap, classification=classification, topic_slug=topic_slug
         )
         accepted = [item for item in candidates if self._accepts(feed_filter, zone, item)]
-        if follow_politicians or follow_parties:
+        if follows_only:
+            # Milestone 8: authenticated following feed — explicit follows only.
+            if not (follow_politicians or follow_parties or follow_topics):
+                accepted = []
+            else:
+                proposal_topics = self._proposal_topic_slugs(
+                    [
+                        pid
+                        for item in accepted
+                        if (pid := _proposal_id_from_item(item)) is not None
+                    ]
+                )
+                accepted = [
+                    item
+                    for item in accepted
+                    if _matches_explicit_follows(
+                        item,
+                        follow_politicians,
+                        follow_parties,
+                        follow_topics,
+                        proposal_topics,
+                    )
+                ]
+        elif follow_politicians or follow_parties:
             # "Per te": news about the people and parties the reader follows,
             # plus local news from the reader's own zone.
             accepted = [
@@ -458,6 +485,19 @@ class FeedService:
             classification=classification,
             topic=topic_slug,
         )
+
+    def _proposal_topic_slugs(self, proposal_ids: list[int]) -> dict[int, frozenset[str]]:
+        if not proposal_ids:
+            return {}
+        rows = self.session.execute(
+            select(TopicProposalLink.proposal_id, Topic.slug)
+            .join(Topic, Topic.id == TopicProposalLink.topic_id)
+            .where(TopicProposalLink.proposal_id.in_(proposal_ids))
+        ).all()
+        grouped: dict[int, set[str]] = {pid: set() for pid in proposal_ids}
+        for proposal_id, slug in rows:
+            grouped.setdefault(proposal_id, set()).add(slug)
+        return {pid: frozenset(slugs) for pid, slugs in grouped.items()}
 
     def post(self, post_id: int) -> FeedItem | None:
         post = self.session.get(EditorialPost, post_id)
@@ -582,6 +622,34 @@ def _involves(item: FeedItem, politicians: frozenset[int], parties: frozenset[in
     if any(party.get("id") in parties for party in card.get("parties") or []):
         return True
     return any(person.get("party_id") in parties for person in card.get("people") or [])
+
+
+def _proposal_id_from_item(item: FeedItem) -> int | None:
+    url = item.url or ""
+    if url.startswith("./?proposal="):
+        raw = url.removeprefix("./?proposal=")
+        if raw.isdigit():
+            return int(raw)
+    return None
+
+
+def _matches_explicit_follows(
+    item: FeedItem,
+    politicians: frozenset[int],
+    parties: frozenset[int],
+    topics: frozenset[str],
+    proposal_topics: dict[int, frozenset[str]],
+) -> bool:
+    if _involves(item, politicians, parties):
+        return True
+    if topics and item.topic_slugs and topics.intersection(item.topic_slugs):
+        return True
+    proposal_id = _proposal_id_from_item(item)
+    if proposal_id is not None and topics:
+        linked = proposal_topics.get(proposal_id) or frozenset()
+        if topics.intersection(linked):
+            return True
+    return False
 
 
 _MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",

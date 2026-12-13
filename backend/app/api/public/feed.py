@@ -1,12 +1,14 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
+from sqlalchemy.orm import Session, sessionmaker
 
-from backend.app.api.deps import get_api_settings, get_db_session
+from backend.app.api.civic_auth import _account_id_from_cookie, _run
+from backend.app.api.deps import get_api_settings, get_db_session, get_session_factory
 from backend.app.core.config import Settings
 from backend.app.models import EditorialImage
 from backend.app.schemas.feed import FeedFilter, FeedItem, FeedPage
+from backend.app.services.civic_follow_service import CivicFollowService
 from backend.app.services.feed_service import FeedService, FeedValidationError
 
 
@@ -59,6 +61,42 @@ def get_feed(
             else status.HTTP_404_NOT_FOUND
         )
         raise HTTPException(code, message) from error
+
+
+@router.get("/following", response_model=FeedPage)
+def get_following_feed(
+    request: Request,
+    session: Annotated[Session, Depends(get_db_session)],
+    factory: Annotated[sessionmaker[Session], Depends(get_session_factory)],
+    settings: Annotated[Settings, Depends(get_api_settings)],
+    offset: Annotated[int, Query(ge=0, le=500)] = 0,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    redazione: bool = False,
+) -> FeedPage:
+    """Personalized feed from stored explicit follows only (auth required).
+
+    Does not use zone, browser-sent follow query params, or recommendations.
+    """
+
+    account_id = _run(_account_id_from_cookie, request, settings)
+    follows = CivicFollowService(factory).follow_set(account_id)
+    service = FeedService(
+        session, public_names=frozenset(settings.redazione_member_tokens.values())
+    )
+    try:
+        return service.page(
+            feed_filter=FeedFilter.ALL,
+            zone=service.resolve_zone(),
+            offset=offset,
+            limit=limit,
+            redazione_only=redazione,
+            follow_politicians=frozenset(follows.politicians),
+            follow_parties=frozenset(follows.parties),
+            follow_topics=frozenset(follows.topics),
+            follows_only=True,
+        )
+    except FeedValidationError as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from error
 
 
 def _ids(value: str | None) -> frozenset[int]:

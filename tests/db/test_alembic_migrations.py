@@ -41,7 +41,7 @@ ALEMBIC_BRANCH_PARENTS = {
 
 ALEMBIC_MERGE = "j8f5a2b16c34"
 # Post-merge linear trunk (Milestone 5+).
-ALEMBIC_POST_MERGE = ("k9a6b3c27d45",)
+ALEMBIC_POST_MERGE = ("k9a6b3c27d45", "l0c8e5f49a67")
 ALEMBIC_HEAD = ALEMBIC_POST_MERGE[-1]
 
 

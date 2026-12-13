@@ -3,6 +3,12 @@ import { citiesInProvince, citiesInRegion, keyCity } from "./key-cities.js";
 import { renderAccountForm, renderWelcome, runOnboarding } from "./onboarding.js";
 import { toast } from "./motion.js";
 import { mountAskPanel } from "./ask-panel.js";
+import {
+  followedTopicSlugs,
+  renderTopicFollowChips,
+  syncFollowToServer,
+  toggleTopicFollow,
+} from "./follows.js";
 export { displayPersonName, hostedImageUrl };
 const byId = (id) => document.getElementById(id);
 
@@ -2249,6 +2255,17 @@ export function createPublicApiClient(fetchImpl = fetch) {
       else if (zone.region_id) params.set("region", String(zone.region_id));
       return request(`/feed?${params}`);
     },
+    getFollowingFeed: ({ offset = 0, redazione = false } = {}) => {
+      const params = new URLSearchParams({ offset: String(offset), limit: "20" });
+      if (redazione) params.set("redazione", "true");
+      return request(`/feed/following?${params}`);
+    },
+    listFollows: () => request("/auth/follows"),
+    putFollow: (body) => request("/auth/follows", { method: "PUT", body }),
+    deleteFollow: (type, key) =>
+      request(`/auth/follows/${encodeURIComponent(type)}/${encodeURIComponent(key)}`, {
+        method: "DELETE",
+      }),
     getPost: (id) => request(`/feed/posts/${encodeURIComponent(id)}`),
     listParties: ({ all = false } = {}) => request(`/political-parties${all ? "?all=true" : ""}`),
     getPartyScorecard: (id, window = "all") => request(`/political-parties/${encodeURIComponent(id)}/scorecard?window=${encodeURIComponent(window)}`),
@@ -3512,10 +3529,11 @@ export function loadReaderProfile(storage = globalThis.localStorage) {
       saved: Array.isArray(value?.saved) ? value.saved.filter((item) => item && typeof item.url === "string" && item.url.startsWith("./?post=")) : [],
       shared: Array.isArray(value?.shared) ? value.shared.filter((item) => item && typeof item.url === "string" && item.url.startsWith("./?post=")) : [],
       parties: Array.isArray(value?.parties) ? value.parties.filter((item) => item && /^\d+$/.test(String(item.id))) : [],
+      followed_topic_slugs: followedTopicSlugs(value),
       member: value && typeof value.member === "object" && value.member && typeof value.member.name === "string" ? { name: value.member.name.slice(0, 40), since: value.member.since || null } : null,
     };
   } catch {
-    return { zone: null, favorites: [], saved: [], shared: [], parties: [], member: null };
+    return { zone: null, favorites: [], saved: [], shared: [], parties: [], followed_topic_slugs: [], member: null };
   }
 }
 
@@ -3523,7 +3541,9 @@ export function saveReaderProfile(profile, storage = globalThis.localStorage) {
   try {
     storage?.setItem(PROFILE_KEY, JSON.stringify({
       zone: profile.zone || null, favorites: profile.favorites || [], saved: profile.saved || [],
-      shared: profile.shared || [], parties: profile.parties || [], member: profile.member || null,
+      shared: profile.shared || [], parties: profile.parties || [],
+      followed_topic_slugs: followedTopicSlugs(profile),
+      member: profile.member || null,
     }));
     return true;
   } catch {
@@ -3564,6 +3584,8 @@ export function toggleFavorite(profile, person) {
   };
 }
 
+export { toggleTopicFollow };
+
 function isFavorite(id) {
   return loadReaderProfile().favorites.some((item) => String(item.id) === String(id));
 }
@@ -3582,6 +3604,7 @@ document.addEventListener("click", (event) => {
   const profile = toggleFavorite(loadReaderProfile(), { id: button.dataset.favoriteId, name: button.dataset.favoriteName });
   persistReaderProfile(profile);
   const active = isFavorite(button.dataset.favoriteId);
+  syncFollowToServer(api, civicAccount, "politician", button.dataset.favoriteId, active);
   for (const twin of document.querySelectorAll(`.favorite-toggle[data-favorite-id="${CSS.escape(button.dataset.favoriteId)}"]`)) {
     twin.classList.toggle("is-active", active);
     twin.setAttribute("aria-pressed", String(active));
@@ -5494,6 +5517,8 @@ async function showProfile(api) {
     byId("profile-favorites").innerHTML = profile.favorites.length
       ? `${renderFavoriteChips(profile.favorites)}<button type="button" id="favorites-clear" class="ghost-button">Svuota</button>`
       : `<p class="empty-note">Nessun preferito.</p>`;
+    const topicsEl = byId("profile-topics");
+    if (topicsEl) topicsEl.innerHTML = renderTopicFollowChips(followedTopicSlugs(profile));
   };
   const option = (value, label, selected) => `<option value="${escapeHtml(value)}"${selected ? " selected" : ""}>${escapeHtml(label)}</option>`;
   const fillProvinces = async (regionId, selected) => {

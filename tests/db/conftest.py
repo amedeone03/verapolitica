@@ -81,6 +81,7 @@ EXPECTED_TABLES = frozenset(
         "legislatures",
         "historical_parliament_mandates",
         "civic_accounts",
+        "civic_follows",
         "civic_post_reactions",
         "territory_blocks",
         "politics_edits",

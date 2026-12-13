@@ -61,8 +61,14 @@ class ProfileBody(BaseModel):
     zone: dict[str, Any] | None = None
     favorites: list[dict[str, Any]] | None = None
     parties: list[dict[str, Any]] | None = None
+    followed_topic_slugs: list[str] | None = None
     saved: list[dict[str, Any]] | None = None
     shared: list[dict[str, Any]] | None = None
+
+
+class FollowBody(BaseModel):
+    target_type: str = Field(min_length=3, max_length=16)
+    target_key: str = Field(min_length=1, max_length=80)
 
 
 def get_limiter(request: Request) -> AttemptLimiter:
@@ -249,6 +255,72 @@ def set_reminder(
         return {"ok": True, "subscription": None}
     except NotificationValidationError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+
+
+# ---------------------------------------------------------------------------
+# Explicit follows (Milestone 8). Ownership is always the cookie account.
+
+
+def get_follow_service(
+    factory: Annotated[sessionmaker[Session], Depends(get_session_factory)],
+):
+    from backend.app.services.civic_follow_service import CivicFollowService
+
+    return CivicFollowService(factory)
+
+
+def _follow_run(call, *args, **kwargs):
+    from backend.app.services.civic_follow_service import FollowError
+
+    try:
+        return call(*args, **kwargs)
+    except FollowError as error:
+        raise HTTPException(error.status_code, str(error)) from error
+
+
+@router.get("/follows")
+def list_follows(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_api_settings)],
+    service: Annotated[Any, Depends(get_follow_service)],
+) -> dict[str, Any]:
+    account_id = _run(_account_id_from_cookie, request, settings)
+    return _follow_run(service.list_follows, account_id)
+
+
+@router.put("/follows")
+def put_follow(
+    body: FollowBody,
+    request: Request,
+    settings: Annotated[Settings, Depends(get_api_settings)],
+    service: Annotated[Any, Depends(get_follow_service)],
+) -> dict[str, Any]:
+    """Follow a politician, party (institution) or topic. Idempotent conflict on duplicate."""
+
+    account_id = _run(_account_id_from_cookie, request, settings)
+    return _follow_run(
+        service.follow,
+        account_id,
+        target_type=body.target_type,
+        target_key=body.target_key,
+    )
+
+
+@router.delete("/follows/{target_type}/{target_key}")
+def delete_follow(
+    target_type: Annotated[str, Path(min_length=3, max_length=16)],
+    target_key: Annotated[str, Path(min_length=1, max_length=80)],
+    request: Request,
+    settings: Annotated[Settings, Depends(get_api_settings)],
+    service: Annotated[Any, Depends(get_follow_service)],
+) -> dict[str, Any]:
+    account_id = _run(_account_id_from_cookie, request, settings)
+    return _follow_run(
+        service.unfollow,
+        account_id,
+        target_type=target_type,
+        target_key=target_key,
+    )
 
 
 # ---------------------------------------------------------------------------
