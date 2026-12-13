@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -27,7 +27,17 @@ from backend.app.schemas.api_contracts import (
     TopicTimelineEvent,
     TopicTimelineEventKind,
     TopicTimelinePage,
+    TrendingTopicItem,
+    TrendingTopicsPage,
 )
+
+# Milestone 4: distinct published events in the trending window.
+DEFAULT_TRENDING_WINDOW_DAYS = 7
+TRENDING_EVENT_WEIGHTS: dict[TopicTimelineEventKind, float] = {
+    TopicTimelineEventKind.ACT: 3.0,
+    TopicTimelineEventKind.PLEDGE_VERDICT: 2.0,
+    TopicTimelineEventKind.NEWS: 1.0,
+}
 
 PROPOSAL_STATUS_IT = {
     "announced": "annunciata",
@@ -146,6 +156,91 @@ class TopicService:
             limit=limit,
             has_more=offset + len(page) < len(unique),
         )
+
+    def trending(
+        self,
+        *,
+        window_days: int = DEFAULT_TRENDING_WINDOW_DAYS,
+        limit: int = 20,
+        as_of: datetime | None = None,
+    ) -> TrendingTopicsPage:
+        """Rank topics by weighted distinct published events in a calendar window.
+
+        Weights (Milestone 4): act=3, pledge verdict=2, news=1. Proposal-status
+        rows and drafts never contribute. Topics with no in-window activity are
+        omitted. Ties break by slug, then id.
+        """
+
+        if window_days < 1:
+            raise ValueError("window_days must be >= 1")
+        generated_at = as_of or datetime.now(timezone.utc)
+        if generated_at.tzinfo is None:
+            generated_at = generated_at.replace(tzinfo=timezone.utc)
+        as_of_date = generated_at.date()
+        window_start = as_of_date - timedelta(days=window_days - 1)
+
+        topics = self.session.scalars(
+            select(Topic)
+            .options(selectinload(Topic.aliases))
+            .order_by(Topic.slug.asc(), Topic.id.asc())
+        ).all()
+
+        ranked: list[tuple[float, str, int, Topic, int]] = []
+        for topic in topics:
+            unique_rows = self._dedupe_timeline_rows(self._timeline_rows(topic.id))
+            score = self._window_score(
+                unique_rows, window_start=window_start, window_end=as_of_date
+            )
+            if score <= 0:
+                continue
+            ranked.append((score, topic.slug, topic.id, topic, len(unique_rows)))
+
+        ranked.sort(key=lambda item: (-item[0], item[1], item[2]))
+        page = ranked[:limit]
+        return TrendingTopicsPage(
+            items=tuple(
+                TrendingTopicItem(
+                    topic=self._summary(topic, item_count=item_count),
+                    score=score,
+                    window_days=window_days,
+                )
+                for score, _slug, _id, topic, item_count in page
+            ),
+            window_days=window_days,
+            generated_at=generated_at,
+        )
+
+    @staticmethod
+    def _dedupe_timeline_rows(rows: list[_TimelineRow]) -> list[_TimelineRow]:
+        seen: set[str] = set()
+        unique: list[_TimelineRow] = []
+        for row in rows:
+            if row.key in seen:
+                continue
+            seen.add(row.key)
+            unique.append(row)
+        return unique
+
+    @staticmethod
+    def _window_score(
+        rows: list[_TimelineRow],
+        *,
+        window_start: date,
+        window_end: date,
+    ) -> float:
+        score = 0.0
+        seen: set[str] = set()
+        for row in rows:
+            if row.occurred_on < window_start or row.occurred_on > window_end:
+                continue
+            weight = TRENDING_EVENT_WEIGHTS.get(row.kind)
+            if weight is None:
+                continue
+            if row.key in seen:
+                continue
+            seen.add(row.key)
+            score += weight
+        return score
 
     def _topic(self, slug: str) -> Topic:
         topic = self.session.scalar(

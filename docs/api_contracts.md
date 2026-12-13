@@ -135,15 +135,33 @@ Synthetic fixture JSON under `data/fixtures/proposals/` and `data/fixtures/votes
 validates parsers/upserts in CI; it is not a substitute for the live retry above
 and must not be approved into production publication.
 
-## Planned endpoints (still fixtures / later milestones)
-
-### Trending topics
+## Trending topics (Milestone 4 — implemented)
 
 | Method | Path | Status |
 | --- | --- | --- |
-| GET | `/topics/trending` | planned |
+| GET | `/topics/trending` | **existing** |
 
-Response: `TrendingTopicsPage` (`items`, `window_days`, `generated_at`). Ranking formula TBD in Milestone 4 (document when implemented).
+Response: `TrendingTopicsPage` (`items`, `window_days`, `generated_at`).
+Query: `limit` 1–50 (default 20). Window is fixed at **7 calendar days** ending on the request day (`window_days: 7`).
+
+### Ranking methodology
+
+Score each topic from **distinct published timeline events** linked via explicit
+`topic_*_links` (same published-only rules as `/topics/{slug}/timeline`):
+
+| Event kind | Weight |
+| --- | ---: |
+| Parliamentary act status (`act`) | 3 |
+| Pledge assessment update (`pledge_verdict`) | 2 |
+| Editorial news (`news`) | 1 |
+
+- Events are deduplicated by timeline `key` before scoring.
+- `proposal_status` rows (non-act proposals) do not contribute.
+- Drafts / unpublished posts and unpublished proposals never contribute.
+- Events outside the inclusive window `[today − 6 days, today]` are ignored.
+- Topics with score `0` (no recent weighted activity) are omitted.
+- Sort: score descending, then `slug` ascending, then topic `id` ascending.
+- Path `/topics/trending` is a static route registered before `/{slug}`.
 
 ### News classification on feed (Milestone 3 — implemented)
 
@@ -208,7 +226,7 @@ Today FE uses `/feed` + `/feed/posts/{id}` (now with `classification` /
 ## Unresolved architectural decisions
 
 1. **Acts vs proposals** — Resolved in Milestone 2: `/acts` projects published legislative/government `Proposal` rows; dedicated `parliamentary_acts` / `parliamentary_votes` store official spine fields. Promises stay on `/proposals` only.
-2. **Trending formula** — Exact ranking (counts, recency half-life, editorial boost) deferred to Milestone 4.
+2. **Trending formula** — Resolved in Milestone 4: 7-day window; weights act=3, pledge=2, news=1; no engagement/AI ranking.
 3. **News list route** — Whether `/news` is needed or `/feed?kind=editorial` (or equivalent) is enough.
 4. **Profile follows** — Persist `followed_topic_slugs` server-side vs browser-only until Milestone 8.
 5. **Classification taxonomy** — Resolved in Milestone 3: CAP-aligned slug codes in `NEWS_CLASSIFICATIONS` (labels from CAP major topics).

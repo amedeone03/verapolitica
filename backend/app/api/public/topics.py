@@ -1,4 +1,4 @@
-"""Public topic / keyword-thread API (Milestone 1)."""
+"""Public topic / keyword-thread API (Milestones 1 and 4)."""
 
 from typing import Annotated
 
@@ -6,8 +6,17 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.orm import Session
 
 from backend.app.api.deps import get_db_session
-from backend.app.schemas.api_contracts import TopicDetail, TopicList, TopicTimelinePage
-from backend.app.services.topic_service import TopicNotFoundError, TopicService
+from backend.app.schemas.api_contracts import (
+    TopicDetail,
+    TopicList,
+    TopicTimelinePage,
+    TrendingTopicsPage,
+)
+from backend.app.services.topic_service import (
+    DEFAULT_TRENDING_WINDOW_DAYS,
+    TopicNotFoundError,
+    TopicService,
+)
 
 
 router = APIRouter(prefix="/topics", tags=["topics"])
@@ -22,6 +31,22 @@ def list_topics(
     """List topics ordered by slug. Empty list when none exist."""
 
     return TopicService(session).list(offset=offset, limit=limit)
+
+
+@router.get("/trending", response_model=TrendingTopicsPage)
+def get_trending_topics(
+    session: Annotated[Session, Depends(get_db_session)],
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> TrendingTopicsPage:
+    """Rank topics by weighted distinct published events in the last seven days.
+
+    Static path registered before `/{slug}` so `trending` is never treated as a slug.
+    """
+
+    return TopicService(session).trending(
+        window_days=DEFAULT_TRENDING_WINDOW_DAYS,
+        limit=limit,
+    )
 
 
 @router.get("/{slug}", response_model=TopicDetail)
