@@ -1,8 +1,9 @@
 """Milestone 0 public API *contracts* for FE/BE alignment.
 
-These schemas document planned shapes and validate synthetic fixtures.
-They are NOT wired to HTTP routes yet (except where noted as existing).
-Public payloads must never include drafts, review notes, or admin-only fields.
+These schemas document public shapes and validate synthetic fixtures.
+Several are wired to HTTP routes (topics, acts, feed, ask, …); others remain
+planned. Public payloads must never include drafts, review notes, or admin-only
+fields.
 """
 
 from __future__ import annotations
