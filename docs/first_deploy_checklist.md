@@ -36,7 +36,7 @@ row.
 ## Stack
 
 - [ ] `db` healthy
-- [ ] `migrate` succeeded (`alembic current` = `f3c9a7d14e52`)
+- [ ] `migrate` succeeded (`alembic current` = `l0c8e5f49a67`)
 - [ ] `web` running; **no** scheduler container
 - [ ] `curl` `/health/live` → 200 (use `Host: YOUR_DOMAIN` on localhost)
 - [ ] `curl` `/health/ready` → 200, `schema_current: true`

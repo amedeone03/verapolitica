@@ -12,7 +12,7 @@ Live checkbox list: [first_deploy_checklist.md](first_deploy_checklist.md).
 This document does **not** configure a real VPS, DNS, or TLS by itself. It
 tells the operator exactly what to do when those exist.
 
-Current Alembic head: `f3c9a7d14e52`. GitHub **Backend CI** (Python tests,
+Current Alembic head: `l0c8e5f49a67`. GitHub **Backend CI** (Python tests,
 PostgreSQL migrations, Docker image) must be green on the commit you deploy.
 
 **Release freeze (PRE-VPS RELEASE CANDIDATE):** until the first VPS is live,
@@ -248,7 +248,7 @@ Verify schema:
   python -m alembic heads
 ```
 
-`alembic current` must equal `alembic heads` (`f3c9a7d14e52`). If migrate
+`alembic current` must equal `alembic heads` (`l0c8e5f49a67`). If migrate
 failed, `web` will not start (`depends_on: service_completed_successfully`).
 
 Useful compose commands (always via the helper so `.env.production` is used):

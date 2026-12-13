@@ -165,6 +165,8 @@ filling `.env.production` for the production-like stack.
 | Feed still empty after pull | `docker compose -f compose.dev.yaml down -v` then `up --build` (old volume predated seed) |
 | IDE: connection refused on 5432 | Pull latest (port is published on `compose.dev.yaml`); use user/password `verapolitica` |
 | Need full demo politicians | Use the Python unified demo on a machine with a venv (README) |
+| Host Postgres already on 5432 | Stop the host service or the other compose stack before `up`; see README troubleshooting |
+| Mixing SQLite demo URL with Docker | Compose sets Postgres; do not export a SQLite `VERAPOLITICA_DATABASE_URL` into the `web` container |
 
 ## Security note
 
