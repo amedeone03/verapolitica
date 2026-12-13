@@ -73,18 +73,21 @@ Cookie session `vp_civic`. Contract schema `CivicProfileContract` documents the 
 
 `/politicians`, `/search`, `/regions`, `/municipalities`, `/territories`, `/archive/*`, `/parliament/*`, `/political-parties/*`, `/parliamentary-groups/*`, civic referendums/glossary — see [api-contract.md](api-contract.md). Admin and `/redazione/api/*` are **not** public contracts for the citizen FE.
 
-## Planned endpoints (fixtures only in Milestone 0)
-
-### Topics / keyword-threads
+## Topics / keyword-threads (Milestone 1 — implemented)
 
 | Method | Path | Status |
 | --- | --- | --- |
-| GET | `/topics` | planned |
-| GET | `/topics/{slug}` | planned |
-| GET | `/topics/{slug}/timeline` | planned |
+| GET | `/topics` | **existing** |
+| GET | `/topics/{slug}` | **existing** |
+| GET | `/topics/{slug}/timeline` | **existing** |
 
 Responses: `TopicList`, `TopicDetail`, `TopicTimelinePage`.  
-Timeline events are typed (`news`, `proposal_status`, `pledge_verdict`, `act`) and may reference `news_id` / `act_id` / `proposal_id` when known.
+Published content only. Explicit `topic_*_links` establish relatedness; aliases never auto-link.  
+`related_act_ids` are published legislative/government `Proposal` ids until `/acts` exists.  
+Timeline: newest `occurred_on` first, stable `key` dedupe, `offset`/`limit` pagination.  
+404 with the app error envelope (`error.message` = `topic not found`) for unknown slugs; empty `items` when a topic has no published links.
+
+## Planned endpoints (still fixtures / later milestones)
 
 ### Trending topics
 
@@ -158,12 +161,13 @@ Today FE can use `/feed` + `/feed/posts/{id}`. Planned `NewsSummary` / `NewsDeta
 
 ## Unresolved architectural decisions
 
-1. **Acts vs proposals** — Whether `/acts` is a new resource or a filtered view of `/proposals` (legislative_proposal only).
+1. **Acts vs proposals** — Milestone 1 exposes legislative/government proposal ids as `related_act_ids` / timeline `act_id`. A dedicated `/acts` resource is still open.
 2. **Trending formula** — Exact ranking (counts, recency half-life, editorial boost) deferred to Milestone 4.
 3. **News list route** — Whether `/news` is needed or `/feed?kind=editorial` (or equivalent) is enough.
 4. **Profile follows** — Persist `followed_topic_slugs` server-side vs browser-only until Milestone 8.
 5. **Classification taxonomy** — Final controlled vocabulary codes for Milestone 3.
-6. **Timeline relatedness** — Alias/entity linking rules beyond keyword overlap (Milestone 1).
+6. **Admin write API for topics** — Creating/linking topics is ORM/test-only in Milestone 1; redazione/admin write path TBD.
+7. **Alias suggestion API** — Aliases are stored and returned but no public “suggest by alias” endpoint yet.
 
 ## Out of scope for Milestone 0
 

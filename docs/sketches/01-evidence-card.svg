@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="720" viewBox="0 0 390 720" role="img" aria-label="Sketch 1: evidence feed card">
+  <rect width="390" height="720" fill="#032442"/>
+  <text x="24" y="40" fill="#FFBD59" font-family="Georgia, serif" font-size="14" font-weight="700">VeraPolitica</text>
+  <text x="24" y="62" fill="#B5C4D5" font-family="system-ui,sans-serif" font-size="11">FEED · NAZIONALE</text>
+
+  <!-- card -->
+  <rect x="16" y="88" width="358" height="520" rx="12" fill="#052C50" stroke="rgba(181,196,213,0.25)"/>
+  <text x="36" y="128" fill="#B5C4D5" font-family="system-ui,sans-serif" font-size="11">12 DIC 2026 · REDAZIONE</text>
+  <text x="36" y="168" fill="#FFFFFF" font-family="Georgia, serif" font-size="26" font-weight="700">
+    <tspan x="36" dy="0">La promessa sul cuneo</tspan>
+    <tspan x="36" dy="32">fiscale resta in corso</tspan>
+  </text>
+
+  <!-- verdict mark -->
+  <rect x="36" y="230" width="140" height="36" rx="6" fill="none" stroke="#FFBD59" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="52" y="253" fill="#FFBD59" font-family="system-ui,sans-serif" font-size="13" font-weight="700">◐  IN CORSO</text>
+
+  <!-- cream evidence strip -->
+  <rect x="36" y="290" width="318" height="150" rx="4" fill="#F4EFE6" transform="rotate(-1 195 365)"/>
+  <text x="52" y="325" fill="#1A1F24" font-family="Georgia, serif" font-size="12" font-style="italic">«…riduzione del cuneo fiscale…»</text>
+  <text x="52" y="350" fill="#1A1F24" font-family="Georgia, serif" font-size="12" font-style="italic">stralcio da fonte ufficiale</text>
+  <line x1="52" y1="370" x2="320" y2="370" stroke="#D9D0C4"/>
+  <text x="52" y="395" fill="#5A6570" font-family="system-ui,sans-serif" font-size="11">Fonte · Gazzetta Ufficiale · https://…</text>
+  <text x="52" y="415" fill="#2F6B4F" font-family="system-ui,sans-serif" font-size="11" font-weight="600">evidenza verificata · non AI truth</text>
+
+  <text x="36" y="480" fill="#B5C4D5" font-family="system-ui,sans-serif" font-size="13">Cosa cambia per te →</text>
+  <text x="36" y="560" fill="#FFBD59" font-family="system-ui,sans-serif" font-size="12">Apri la scheda completa</text>
+
+  <text x="24" y="680" fill="#B5C4D5" font-family="system-ui,sans-serif" font-size="11">SKETCH 01 · Evidence as paper on night navy</text>
+</svg>

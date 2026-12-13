@@ -85,6 +85,10 @@ EXPECTED_TABLES = frozenset(
         "territory_blocks",
         "politics_edits",
         "archive_timeline_verifications",
+        "topics",
+        "topic_aliases",
+        "topic_editorial_post_links",
+        "topic_proposal_links",
     }
 )
 

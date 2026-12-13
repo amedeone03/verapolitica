@@ -166,6 +166,12 @@ from backend.app.models.pledge import (
     PledgeEvidenceCandidate,
     PledgeEvidenceCandidateStatus,
 )
+from backend.app.models.topic import (
+    Topic,
+    TopicAlias,
+    TopicEditorialPostLink,
+    TopicProposalLink,
+)
 from backend.app.models import search_fields as _search_fields  # noqa: F401
 
 __all__ = [
@@ -302,4 +308,8 @@ __all__ = [
     "ProfileContentKind",
     "ProfileContentStatus",
     "ProfileSourceKind",
+    "Topic",
+    "TopicAlias",
+    "TopicEditorialPostLink",
+    "TopicProposalLink",
 ]
