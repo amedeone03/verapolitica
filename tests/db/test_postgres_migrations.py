@@ -20,16 +20,15 @@ from tests.db.conftest import (
     EXPECTED_TABLES,
     isolated_postgres_database,
 )
-from tests.db.test_alembic_migrations import ALEMBIC_CHAIN
+from tests.db.test_alembic_migrations import ALEMBIC_HEAD, ALEMBIC_LINEAR
 
 
 pytestmark = pytest.mark.postgres
 
-HEAD = ALEMBIC_CHAIN[-1]
-PRIOR = ALEMBIC_CHAIN[-2]
-INITIAL = ALEMBIC_CHAIN[0]
+HEAD = ALEMBIC_HEAD
+INITIAL = ALEMBIC_LINEAR[0]
 # The revision just before feed tags and the archive (later heads already have them).
-BEFORE_FEED = ALEMBIC_CHAIN[ALEMBIC_CHAIN.index("a4d8c1e7f310") - 1]
+BEFORE_FEED = ALEMBIC_LINEAR[ALEMBIC_LINEAR.index("a4d8c1e7f310") - 1]
 
 
 def _production_settings(url: str, tmp_path: Path) -> Settings:
