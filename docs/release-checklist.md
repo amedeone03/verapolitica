@@ -27,7 +27,7 @@ Use before promoting a VeraPolitica V1 build. First VPS bring-up follows
 
 ## Runtime
 
-- [ ] `migrate` succeeded; `alembic current` equals `alembic heads` (`f3c9a7d14e52`)
+- [ ] `migrate` succeeded; `alembic current` equals `alembic heads` (`i6c3d0e95f12`)
 - [ ] `web` up; **scheduler container not running**
 - [ ] `GET /health/live` → 200
 - [ ] `GET /health/ready` → 200 with `schema_current: true`
@@ -36,6 +36,7 @@ Use before promoting a VeraPolitica V1 build. First VPS bring-up follows
 - [ ] Unauthenticated `GET /admin/drafts` → 401
 - [ ] `python -m scripts.smoke_test --base-url … --production` is read-only and green
 - [ ] Logs do not print DSNs or the admin key
+- [ ] **Outstanding (M2):** bounded live Camera/Senato SPARQL imports succeed (see [api_contracts.md](api_contracts.md) Milestone 2 release validation). Do not treat parliamentary ingestion as release-ready until Senato + Camera atti/voti return SPARQL JSON and idempotent upserts are confirmed. Never approve `data/fixtures/**` synthetic samples into production publication.
 
 ## Public exposure (when DNS/TLS are in scope)
 

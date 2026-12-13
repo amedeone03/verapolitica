@@ -80,6 +80,12 @@ ORDER BY DESC(?introducedAt) ?ddlUri ?initiativeUri
         except httpx.HTTPError as exc:
             raise CollectorError(f"Senato proposal collection failed: {exc}") from exc
 
+        content_type = response.headers.get("content-type", self.response_media_type)
+        if "html" in content_type.casefold() or response.content[:1] == b"<":
+            raise CollectorError(
+                "Senato proposal collection failed: endpoint returned non-SPARQL content"
+            )
+
         return CollectedDocument(
             content=response.content,
             source_url=self.endpoint,

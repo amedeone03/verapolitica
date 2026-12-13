@@ -124,6 +124,7 @@ class SenatoProposalMapper:
                     metadata={
                         "official_id": record.get("official_id"),
                         "nature": record.get("nature"),
+                        "chamber": "senato",
                     },
                 )
             )

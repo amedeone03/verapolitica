@@ -1,0 +1,48 @@
+{
+  "head": {
+    "vars": [
+      "votazione",
+      "titolo",
+      "descrizione",
+      "data",
+      "favorevoli",
+      "contrari",
+      "astenuti",
+      "presenti",
+      "approvato",
+      "finale",
+      "atto",
+      "scheda"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "votazione": {"type": "uri", "value": "http://dati.camera.it/ocd/votazione.rdf/vs19_synthetic_1"},
+        "titolo": {"type": "literal", "value": "Votazione finale DDL n.100"},
+        "descrizione": {"type": "literal", "value": "Votazione finale"},
+        "data": {"type": "literal", "value": "20260215"},
+        "favorevoli": {"type": "literal", "value": "200"},
+        "contrari": {"type": "literal", "value": "150"},
+        "astenuti": {"type": "literal", "value": "10"},
+        "presenti": {"type": "literal", "value": "360"},
+        "approvato": {"type": "literal", "value": "1"},
+        "finale": {"type": "literal", "value": "1"},
+        "atto": {"type": "uri", "value": "http://dati.camera.it/ocd/attocamera.rdf/ac19_synthetic_100"},
+        "scheda": {"type": "uri", "value": "https://documenti.camera.it/votazioni/synthetic-1"}
+      },
+      {
+        "votazione": {"type": "uri", "value": "http://dati.camera.it/ocd/votazione.rdf/vs19_synthetic_2"},
+        "titolo": {"type": "literal", "value": "Emendamento senza atto collegato"},
+        "descrizione": {"type": "literal", "value": "EM 1.1"},
+        "data": {"type": "literal", "value": "20260214"},
+        "favorevoli": {"type": "literal", "value": "10"},
+        "contrari": {"type": "literal", "value": "20"},
+        "astenuti": {"type": "literal", "value": "0"},
+        "presenti": {"type": "literal", "value": "30"},
+        "approvato": {"type": "literal", "value": "0"},
+        "finale": {"type": "literal", "value": "0"}
+      }
+    ]
+  }
+}

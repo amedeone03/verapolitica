@@ -1,0 +1,35 @@
+{
+  "head": {
+    "vars": [
+      "atto",
+      "numero",
+      "titolo",
+      "fase",
+      "presentazione",
+      "dataIter",
+      "iniziativa"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "atto": {"type": "uri", "value": "http://dati.camera.it/ocd/attocamera.rdf/ac19_synthetic_100"},
+        "numero": {"type": "literal", "value": "100"},
+        "titolo": {"type": "literal", "value": "Synthetic Camera housing reform"},
+        "fase": {"type": "literal", "value": "assegnato"},
+        "presentazione": {"type": "literal", "value": "20260110"},
+        "dataIter": {"type": "literal", "value": "20260112"},
+        "iniziativa": {"type": "literal", "value": "Parlamentare"}
+      },
+      {
+        "atto": {"type": "uri", "value": "http://dati.camera.it/ocd/attocamera.rdf/ac19_synthetic_100"},
+        "numero": {"type": "literal", "value": "100"},
+        "titolo": {"type": "literal", "value": "Synthetic Camera housing reform"},
+        "fase": {"type": "literal", "value": "assegnato"},
+        "presentazione": {"type": "literal", "value": "20260110"},
+        "dataIter": {"type": "literal", "value": "20260111"},
+        "iniziativa": {"type": "literal", "value": "Parlamentare"}
+      }
+    ]
+  }
+}

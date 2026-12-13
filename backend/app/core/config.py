@@ -103,6 +103,8 @@ class Settings(BaseSettings):
     camera_sparql_endpoint: str = "https://dati.camera.it/sparql"
     camera_legislature: int = Field(default=19, gt=0)
     camera_request_timeout_seconds: float = Field(default=30.0, gt=0)
+    camera_proposal_record_limit: int = Field(default=100, ge=1, le=1000)
+    camera_vote_record_limit: int = Field(default=100, ge=1, le=1000)
     camera_history_legislatures: str = Field(default="1-19", pattern=r"^\d+(-\d+)?(,\d+(-\d+)?)*$")
     senato_history_legislatures: str = Field(default="1-19", pattern=r"^\d+(-\d+)?(,\d+(-\d+)?)*$")
     governo_index_url: str = "https://www.governo.it/it/ministri-e-sottosegretari"
@@ -157,6 +159,8 @@ class Settings(BaseSettings):
     schedule_camera_cron: str = ""
     schedule_governo_cron: str = ""
     schedule_proposals_cron: str = ""
+    schedule_camera_proposals_cron: str = ""
+    schedule_camera_votes_cron: str = ""
     schedule_territories_cron: str = ""
     schedule_territorial_offices_cron: str = ""
     schedule_civic_reminders_cron: str = ""
@@ -211,6 +215,8 @@ class Settings(BaseSettings):
                 self.schedule_camera_cron,
                 self.schedule_governo_cron,
                 self.schedule_proposals_cron,
+                self.schedule_camera_proposals_cron,
+                self.schedule_camera_votes_cron,
                 self.schedule_territories_cron,
                 self.schedule_territorial_offices_cron,
                 self.schedule_civic_reminders_cron,
