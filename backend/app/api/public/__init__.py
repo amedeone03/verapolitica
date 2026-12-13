@@ -22,6 +22,7 @@ from backend.app.api.public.search import router as search_router
 from backend.app.api.public.site import router as site_router
 from backend.app.api.public.territories import router as territories_router
 from backend.app.api.public.parliament import router as parliament_router
+from backend.app.api.public.topics import router as topics_router
 
 
 router = APIRouter()
@@ -33,6 +34,7 @@ router.include_router(archive_router)
 router.include_router(search_router)
 router.include_router(portraits_router)
 router.include_router(politicians_router)
+router.include_router(topics_router)
 router.include_router(proposals_router)
 router.include_router(scorecards_router)
 router.include_router(regions_router)

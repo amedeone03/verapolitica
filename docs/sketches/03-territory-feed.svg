@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="720" viewBox="0 0 390 720" role="img" aria-label="Sketch 3: territory feed">
+  <defs>
+    <linearGradient id="zone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A4F8F"/>
+      <stop offset="100%" stop-color="#032442"/>
+    </linearGradient>
+  </defs>
+  <rect width="390" height="720" fill="#032442"/>
+
+  <!-- zone header -->
+  <rect x="0" y="0" width="390" height="110" fill="url(#zone)"/>
+  <text x="24" y="36" fill="#FFBD59" font-family="Georgia, serif" font-size="14" font-weight="700">VeraPolitica</text>
+  <text x="24" y="68" fill="#FFFFFF" font-family="Georgia, serif" font-size="22" font-weight="700">La tua zona · Lazio</text>
+  <text x="24" y="92" fill="#B5C4D5" font-family="system-ui,sans-serif" font-size="11">nazionale + locale · niente altre regioni</text>
+  <!-- tiny map hint -->
+  <path d="M300 40 L340 55 L330 95 L290 80 Z" fill="rgba(255,189,89,0.15)" stroke="#FFBD59" stroke-width="1"/>
+
+  <!-- national card -->
+  <rect x="16" y="130" width="358" height="200" rx="12" fill="#052C50" stroke="rgba(181,196,213,0.25)"/>
+  <rect x="16" y="130" width="5" height="200" rx="2" fill="#B5C4D5"/>
+  <text x="36" y="160" fill="#B5C4D5" font-family="system-ui,sans-serif" font-size="11">NAZIONALE</text>
+  <text x="36" y="195" fill="#FFFFFF" font-family="Georgia, serif" font-size="20" font-weight="700">
+    <tspan x="36" dy="0">Benvenuti su</tspan>
+    <tspan x="36" dy="28">VeraPolitica</tspan>
+  </text>
+  <text x="36" y="270" fill="#B5C4D5" font-family="system-ui,sans-serif" font-size="12">Post di prova Docker · feed attivo</text>
+
+  <!-- local card -->
+  <rect x="16" y="350" width="358" height="240" rx="12" fill="#052C50" stroke="rgba(181,196,213,0.25)"/>
+  <rect x="16" y="350" width="5" height="240" rx="2" fill="#FFBD59"/>
+  <rect x="36" y="370" width="72" height="22" rx="11" fill="rgba(255,189,89,0.14)" stroke="#FFBD59"/>
+  <text x="48" y="385" fill="#FFBD59" font-family="system-ui,sans-serif" font-size="11" font-weight="700">ROMA</text>
+  <text x="36" y="430" fill="#FFFFFF" font-family="Georgia, serif" font-size="20" font-weight="700">
+    <tspan x="36" dy="0">Orari ufficio</tspan>
+    <tspan x="36" dy="28">elettorale aggiornati</tspan>
+  </text>
+  <rect x="36" y="490" width="300" height="70" rx="4" fill="#F4EFE6"/>
+  <text x="50" y="520" fill="#1A1F24" font-family="Georgia, serif" font-size="12" font-style="italic">stralcio da fonte comunale…</text>
+  <text x="50" y="542" fill="#5A6570" font-family="system-ui,sans-serif" font-size="10">Comune di Roma · fonte ufficiale</text>
+
+  <text x="24" y="680" fill="#B5C4D5" font-family="system-ui,sans-serif" font-size="11">SKETCH 03 · Territory tint + local mustard rule</text>
+</svg>
