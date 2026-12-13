@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from backend.app.models.political_party_affiliation import (
         PoliticalPartyAffiliation,
     )
+    from backend.app.models.parliamentary_act import ParliamentaryAct, ParliamentaryVote
     from backend.app.models.proposal import (
         ProposalDraft,
         ProposalEvidence,
@@ -96,6 +97,12 @@ class RawDocument(Base):
         back_populates="raw_document"
     )
     proposal_evidence: Mapped[list["ProposalEvidence"]] = relationship(
+        back_populates="raw_document"
+    )
+    parliamentary_acts: Mapped[list["ParliamentaryAct"]] = relationship(
+        back_populates="raw_document"
+    )
+    parliamentary_votes: Mapped[list["ParliamentaryVote"]] = relationship(
         back_populates="raw_document"
     )
     document_chunks: Mapped[list["DocumentChunk"]] = relationship(

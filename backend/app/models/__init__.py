@@ -166,6 +166,11 @@ from backend.app.models.pledge import (
     PledgeEvidenceCandidate,
     PledgeEvidenceCandidateStatus,
 )
+from backend.app.models.parliamentary_act import (
+    ParliamentaryAct,
+    ParliamentaryChamber,
+    ParliamentaryVote,
+)
 from backend.app.models.topic import (
     Topic,
     TopicAlias,
@@ -308,6 +313,9 @@ __all__ = [
     "ProfileContentKind",
     "ProfileContentStatus",
     "ProfileSourceKind",
+    "ParliamentaryAct",
+    "ParliamentaryChamber",
+    "ParliamentaryVote",
     "Topic",
     "TopicAlias",
     "TopicEditorialPostLink",

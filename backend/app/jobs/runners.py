@@ -8,9 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.core.config import Settings
-from backend.app.models import Source
+from backend.app.models import ParliamentaryChamber, Source
 from backend.app.pipeline.collectors import (
     CameraCollector,
+    CameraProposalCollector,
+    CameraVoteCollector,
     DaitMayorCollector,
     GovernoCollector,
     IstatTerritoryCollector,
@@ -21,6 +23,7 @@ from backend.app.pipeline.ingestion_pipeline import IngestionPipeline
 from backend.app.pipeline.mappers import (
     CameraCandidateProfileMapper,
     CameraParliamentaryGroupMapper,
+    CameraProposalMapper,
     DaitMayorMapper,
     GovernoCandidateProfileMapper,
     IstatTerritoryMapper,
@@ -30,6 +33,8 @@ from backend.app.pipeline.mappers import (
 )
 from backend.app.pipeline.parsers import (
     CameraParser,
+    CameraProposalParser,
+    CameraVoteParser,
     DaitMayorParser,
     GovernoParser,
     IstatTerritoryParser,
@@ -46,6 +51,8 @@ from backend.app.services import (
     TerritorialMandateService,
     TerritoryService,
 )
+from backend.app.services.parliamentary_act_service import ParliamentaryActService
+from backend.app.services.parliamentary_vote_service import ParliamentaryVoteService
 from backend.app.storage import LocalRawStorage
 
 
@@ -202,15 +209,108 @@ def run_proposal_ingestion(
             mapper=SenatoProposalMapper(),
         ).run(source_id=source.id, source_key=source.key)
         sync = ProposalService(session_factory).sync(ingestion.observations)
+        acts = ParliamentaryActService(session_factory).sync_observations(
+            ingestion.observations
+        )
         return IngestionJobMetrics(
             records_processed=len(ingestion.observations),
-            records_created=sync.proposals_created + sync.drafts_created,
-            records_updated=0,
-            records_skipped=sync.unchanged,
+            records_created=sync.proposals_created + sync.drafts_created + acts.created,
+            records_updated=acts.updated,
+            records_skipped=sync.unchanged + acts.unchanged,
             metadata={
                 "raw_document_id": ingestion.raw_document_id,
                 "change_detected": ingestion.change_detected,
                 "sync": sync.model_dump(mode="json"),
+                "acts": {
+                    "created": acts.created,
+                    "updated": acts.updated,
+                    "unchanged": acts.unchanged,
+                },
+            },
+        )
+
+    return _wrap(run)
+
+
+def run_camera_proposal_ingestion(
+    settings: Settings, session_factory: sessionmaker[Session]
+) -> IngestionJobMetrics:
+    spec = SourceSpec(
+        "camera-ddl",
+        "Camera dei Deputati — Atti",
+        "https://dati.camera.it",
+    )
+    source = get_or_create_source(session_factory, spec)
+
+    def run() -> IngestionJobMetrics:
+        ingestion = ProposalIngestionPipeline(
+            session_factory=session_factory,
+            storage=LocalRawStorage(settings.raw_storage_path),
+            collector=CameraProposalCollector(
+                endpoint=settings.camera_sparql_endpoint,
+                legislature=settings.camera_legislature,
+                record_limit=settings.camera_proposal_record_limit,
+                timeout_seconds=settings.camera_request_timeout_seconds,
+            ),
+            parser=CameraProposalParser(),
+            mapper=CameraProposalMapper(),
+        ).run(source_id=source.id, source_key=source.key)
+        sync = ProposalService(session_factory).sync(ingestion.observations)
+        acts = ParliamentaryActService(session_factory).sync_observations(
+            ingestion.observations
+        )
+        return IngestionJobMetrics(
+            records_processed=len(ingestion.observations),
+            records_created=sync.proposals_created + sync.drafts_created + acts.created,
+            records_updated=acts.updated,
+            records_skipped=sync.unchanged + acts.unchanged,
+            metadata={
+                "raw_document_id": ingestion.raw_document_id,
+                "change_detected": ingestion.change_detected,
+                "sync": sync.model_dump(mode="json"),
+                "acts": {
+                    "created": acts.created,
+                    "updated": acts.updated,
+                    "unchanged": acts.unchanged,
+                },
+            },
+        )
+
+    return _wrap(run)
+
+
+def run_camera_vote_ingestion(
+    settings: Settings, session_factory: sessionmaker[Session]
+) -> IngestionJobMetrics:
+    spec = SourceSpec(
+        "camera-voti",
+        "Camera dei Deputati — Votazioni",
+        "https://dati.camera.it",
+    )
+    source = get_or_create_source(session_factory, spec)
+
+    def run() -> IngestionJobMetrics:
+        result = ParliamentaryVoteService(
+            session_factory=session_factory,
+            storage=LocalRawStorage(settings.raw_storage_path),
+            collector=CameraVoteCollector(
+                endpoint=settings.camera_sparql_endpoint,
+                legislature=settings.camera_legislature,
+                record_limit=settings.camera_vote_record_limit,
+                timeout_seconds=settings.camera_request_timeout_seconds,
+            ),
+            parser=CameraVoteParser(),
+            chamber=ParliamentaryChamber.CAMERA,
+        ).run(source_id=source.id, source_key=source.key)
+        return IngestionJobMetrics(
+            records_processed=result.created + result.updated + result.unchanged,
+            records_created=result.created,
+            records_updated=result.updated,
+            records_skipped=result.unchanged + result.unresolved_acts,
+            metadata={
+                "raw_document_id": result.raw_document_id,
+                "change_detected": result.change_detected,
+                "unresolved_acts": result.unresolved_acts,
             },
         )
 
