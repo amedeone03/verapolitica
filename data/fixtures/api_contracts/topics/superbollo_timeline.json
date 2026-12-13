@@ -1,0 +1,62 @@
+{
+  "topic": {
+    "slug": "superbollo",
+    "title": "Superbollo e manovra auto",
+    "summary": "Novità fiscali su autoveicoli ad alta potenza e misure collegate in manovra.",
+    "aliases": ["super bollo", "bollo auto", "tassa potenza"],
+    "item_count": 3
+  },
+  "items": [
+    {
+      "key": "news:501",
+      "kind": "news",
+      "occurred_on": "2026-12-12",
+      "title": "Manovra: ipotesi di stop al superbollo per auto ad alta potenza",
+      "detail": "Notizia di redazione collegata all'atto in Commissione Bilancio.",
+      "url": "/app/?post=501",
+      "news_id": 501,
+      "act_id": null,
+      "proposal_id": null,
+      "sources": [
+        {
+          "title": "Camera dei deputati — open data",
+          "url": "https://dati.camera.it/",
+          "excerpt": null
+        }
+      ]
+    },
+    {
+      "key": "act:101:under_review",
+      "kind": "act",
+      "occurred_on": "2026-12-11",
+      "title": "DDL collegato — assegnazione Commissione Bilancio",
+      "detail": "Stato sintetico dell'atto parlamentare di prova.",
+      "url": "/app/?act=101",
+      "news_id": null,
+      "act_id": 101,
+      "proposal_id": null,
+      "sources": [
+        {
+          "title": "Endpoint SPARQL Camera",
+          "url": "https://dati.camera.it/sparql",
+          "excerpt": "Assegnazione a Commissione Bilancio (fixture)."
+        }
+      ]
+    },
+    {
+      "key": "news:502",
+      "kind": "news",
+      "occurred_on": "2026-12-10",
+      "title": "Approfondimento bonus colonnine: ancora senza DDL collegato",
+      "detail": "Esempio di notizia pubblicata senza atti collegati.",
+      "url": "/app/?post=502",
+      "news_id": 502,
+      "act_id": null,
+      "proposal_id": null,
+      "sources": []
+    }
+  ],
+  "offset": 0,
+  "limit": 20,
+  "has_more": false
+}

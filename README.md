@@ -199,6 +199,7 @@ Do not follow README snippets as the deploy procedure. Use:
 | Regioni e città (come funzionano) | [docs/come-funzionano-regioni-citta.md](docs/come-funzionano-regioni-citta.md) |
 | Civic records | [docs/civic-features.md](docs/civic-features.md) |
 | Local Docker (macOS / Windows) | [docs/local_docker.md](docs/local_docker.md) |
+| API contracts (Milestone 0) | [docs/api_contracts.md](docs/api_contracts.md) |
 | Territorial sources | [docs/territorial-sources.md](docs/territorial-sources.md) |
 | Scheduled jobs | [docs/scheduled-jobs.md](docs/scheduled-jobs.md) |
 | Database and migrations | [docs/database-and-migrations.md](docs/database-and-migrations.md) |
