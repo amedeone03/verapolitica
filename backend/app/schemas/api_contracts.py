@@ -139,11 +139,29 @@ class ParliamentaryActSummary(ImmutableSchema):
     updated_on: date | None = None
 
 
+class ParliamentaryVoteSummary(ImmutableSchema):
+    """Verified chamber vote linked by official act identifier (empty when unknown)."""
+
+    id: int = Field(gt=0)
+    chamber: ParliamentaryChamber
+    official_identifier: str = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=1, max_length=1000)
+    vote_date: date | None = None
+    favorevoli: int | None = None
+    contrari: int | None = None
+    astenuti: int | None = None
+    presenti: int | None = None
+    approved: bool | None = None
+    final_vote: bool | None = None
+    official_url: AnyHttpUrl | None = None
+
+
 class ParliamentaryActDetail(ParliamentaryActSummary):
     summary: str | None = Field(default=None, max_length=4000)
     citations: tuple[CitationRef, ...] = ()
     related_topic_slugs: tuple[str, ...] = ()
     related_news_ids: tuple[int, ...] = ()
+    linked_votes: tuple[ParliamentaryVoteSummary, ...] = ()
 
 
 class ParliamentaryActList(ImmutableSchema):
@@ -232,6 +250,7 @@ __all__ = [
     "NewsSummary",
     "OffsetPageMeta",
     "ParliamentaryActDetail",
+    "ParliamentaryVoteSummary",
     "ParliamentaryActList",
     "ParliamentaryActSummary",
     "ParliamentaryChamber",

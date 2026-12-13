@@ -1439,6 +1439,13 @@ class RedazioneService:
                 if _clean(item)
             )
         )
+        linked_act_ids = tuple(
+            dict.fromkeys(
+                int(item)
+                for item in (payload.get("linked_act_ids") or [])
+                if str(item).isdigit() and int(item) > 0
+            )
+        )
         try:
             request = EditorialPostRequest(
                 title=title,
@@ -1453,6 +1460,7 @@ class RedazioneService:
                 corrects_id=payload.get("corrects_id") or None,
                 classification_code=classification_code,
                 topic_slugs=topic_slugs,
+                linked_act_ids=linked_act_ids,
             )
         except ValueError as error:
             raise RedazioneValidation(f"Notizia non valida: {error}") from error
@@ -1489,6 +1497,7 @@ class RedazioneService:
                 post.created_by = member
                 try:
                     EditorialService._set_topics(session, post.id, request.topic_slugs)
+                    EditorialService._set_acts(session, post.id, request.linked_act_ids)
                 except EditorialValidationError as error:
                     raise RedazioneValidation(str(error)) from error
             composed = card_module.sanitize(payload.get("card"), session)
@@ -1513,6 +1522,7 @@ class RedazioneService:
                         "blocks": stored_blocks,
                         "classification_code": post.classification_code,
                         "topic_slugs": list(request.topic_slugs),
+                        "linked_act_ids": list(request.linked_act_ids),
                     },
                 },
             )
@@ -1619,6 +1629,7 @@ class RedazioneService:
             )
         names = self._politician_names(session, set(politician_ids))
         topic_slugs = list(EditorialService._topic_slugs(session, post.id))
+        linked_act_ids = list(EditorialService._linked_act_ids(session, post.id))
         classification = None
         if post.classification_code and post.classification_code in NEWS_CLASSIFICATIONS:
             classification = {
@@ -1641,6 +1652,7 @@ class RedazioneService:
             "classification": classification,
             "classification_code": post.classification_code,
             "topic_slugs": topic_slugs,
+            "linked_act_ids": linked_act_ids,
             "created_by": post.created_by,
             "reviewed_by": post.reviewed_by,
             "created_at": _iso(post.created_at),

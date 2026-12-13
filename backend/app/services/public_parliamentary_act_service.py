@@ -1,12 +1,14 @@
 """Public read projection for editorially approved parliamentary acts."""
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from backend.app.models import (
     EditorialPost,
+    EditorialPostActLink,
     EditorialPostStatus,
     ParliamentaryAct,
+    ParliamentaryVote,
     Proposal,
     ProposalSourceIdentifier,
     ProposalStatusEvent,
@@ -20,6 +22,7 @@ from backend.app.schemas.api_contracts import (
     ParliamentaryActList,
     ParliamentaryActSummary,
     ParliamentaryChamber,
+    ParliamentaryVoteSummary,
 )
 from backend.app.services.parliamentary_act_service import ACT_PROPOSAL_TYPES
 
@@ -93,33 +96,98 @@ class PublicParliamentaryActService:
                 .order_by(Topic.slug.asc())
             )
         )
-        news_ids = tuple(
-            self.session.scalars(
-                select(EditorialPost.id)
-                .join(
-                    TopicEditorialPostLink,
-                    TopicEditorialPostLink.editorial_post_id == EditorialPost.id,
-                )
-                .join(
-                    TopicProposalLink,
-                    TopicProposalLink.topic_id == TopicEditorialPostLink.topic_id,
-                )
-                .where(
-                    TopicProposalLink.proposal_id == proposal.id,
-                    EditorialPost.status == EditorialPostStatus.PUBLISHED,
-                    EditorialPost.published_at.is_not(None),
-                )
-                .order_by(EditorialPost.id.asc())
-                .distinct()
-            )
-        )
+        news_ids = self._related_news_ids(proposal.id)
         return ParliamentaryActDetail(
             **summary.model_dump(),
             summary=act.summary if act is not None else proposal.summary,
             citations=self._citations(proposal, act),
             related_topic_slugs=topic_slugs,
             related_news_ids=news_ids,
+            linked_votes=self._linked_votes(act),
         )
+
+    def _related_news_ids(self, proposal_id: int) -> tuple[int, ...]:
+        """Published news via topic co-occurrence and explicit post→act links."""
+
+        via_topics = select(EditorialPost.id).join(
+            TopicEditorialPostLink,
+            TopicEditorialPostLink.editorial_post_id == EditorialPost.id,
+        ).join(
+            TopicProposalLink,
+            TopicProposalLink.topic_id == TopicEditorialPostLink.topic_id,
+        ).where(
+            TopicProposalLink.proposal_id == proposal_id,
+            EditorialPost.status == EditorialPostStatus.PUBLISHED,
+            EditorialPost.published_at.is_not(None),
+        )
+        via_links = select(EditorialPost.id).join(
+            EditorialPostActLink,
+            EditorialPostActLink.editorial_post_id == EditorialPost.id,
+        ).where(
+            EditorialPostActLink.proposal_id == proposal_id,
+            EditorialPost.status == EditorialPostStatus.PUBLISHED,
+            EditorialPost.published_at.is_not(None),
+        )
+        return tuple(
+            self.session.scalars(
+                select(EditorialPost.id)
+                .where(EditorialPost.id.in_(via_topics.union(via_links)))
+                .order_by(EditorialPost.id.asc())
+            )
+        )
+
+    def _linked_votes(
+        self, act: ParliamentaryAct | None
+    ) -> tuple[ParliamentaryVoteSummary, ...]:
+        """Votes verified against the act's official identifier (deduped)."""
+
+        if act is None:
+            return ()
+        rows = list(
+            self.session.scalars(
+                select(ParliamentaryVote)
+                .where(
+                    or_(
+                        ParliamentaryVote.act_id == act.id,
+                        ParliamentaryVote.act_official_identifier
+                        == act.official_identifier,
+                    )
+                )
+                .order_by(
+                    ParliamentaryVote.vote_date.desc().nulls_last(),
+                    ParliamentaryVote.id.desc(),
+                )
+            )
+        )
+        seen: set[str] = set()
+        items: list[ParliamentaryVoteSummary] = []
+        for vote in rows:
+            # Official-identifier gate: a stored act URI must match this act.
+            if (
+                vote.act_official_identifier is not None
+                and vote.act_official_identifier != act.official_identifier
+            ):
+                continue
+            if vote.official_identifier in seen:
+                continue
+            seen.add(vote.official_identifier)
+            items.append(
+                ParliamentaryVoteSummary(
+                    id=vote.id,
+                    chamber=ParliamentaryChamber(vote.chamber.value),
+                    official_identifier=vote.official_identifier[-200:],
+                    title=vote.title,
+                    vote_date=vote.vote_date,
+                    favorevoli=vote.favorevoli,
+                    contrari=vote.contrari,
+                    astenuti=vote.astenuti,
+                    presenti=vote.presenti,
+                    approved=vote.approved,
+                    final_vote=vote.final_vote,
+                    official_url=public_https_url(vote.official_url),
+                )
+            )
+        return tuple(items)
 
     def _summary(
         self, proposal: Proposal, act: ParliamentaryAct | None

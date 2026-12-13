@@ -15,10 +15,12 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.models import (
     EditorialPost,
+    EditorialPostActLink,
     EditorialPostStatus,
     FeedScope,
     Municipality,
     NEWS_CLASSIFICATIONS,
+    Proposal,
     Region,
     Topic,
     TopicEditorialPostLink,
@@ -30,6 +32,7 @@ from backend.app.schemas.feed import (
     FeedSource,
     NewsClassification,
 )
+from backend.app.services.parliamentary_act_service import ACT_PROPOSAL_TYPES
 
 
 class EditorialError(RuntimeError):
@@ -53,7 +56,9 @@ def _utc_now() -> datetime:
 
 
 def post_response(
-    post: EditorialPost, topic_slugs: tuple[str, ...] = ()
+    post: EditorialPost,
+    topic_slugs: tuple[str, ...] = (),
+    linked_act_ids: tuple[int, ...] = (),
 ) -> EditorialPostResponse:
     classification = None
     if post.classification_code and post.classification_code in NEWS_CLASSIFICATIONS:
@@ -79,6 +84,7 @@ def post_response(
         created_at=post.created_at,
         classification=classification,
         topic_slugs=topic_slugs,
+        linked_act_ids=linked_act_ids,
     )
 
 
@@ -153,6 +159,52 @@ class EditorialService:
         session.flush()
         return unique
 
+    @staticmethod
+    def _linked_act_ids(session: Session, post_id: int) -> tuple[int, ...]:
+        return tuple(
+            session.scalars(
+                select(EditorialPostActLink.proposal_id)
+                .where(EditorialPostActLink.editorial_post_id == post_id)
+                .order_by(EditorialPostActLink.proposal_id.asc())
+            )
+        )
+
+    @staticmethod
+    def _set_acts(
+        session: Session, post_id: int, act_ids: tuple[int, ...]
+    ) -> tuple[int, ...]:
+        """Associate published legislative/government Proposal ids (public act ids)."""
+
+        unique = tuple(dict.fromkeys(act_ids))
+        if unique:
+            rows = list(
+                session.scalars(
+                    select(Proposal).where(
+                        Proposal.id.in_(unique),
+                        Proposal.published_at.is_not(None),
+                        Proposal.proposal_type.in_(tuple(ACT_PROPOSAL_TYPES)),
+                    )
+                )
+            )
+            found = {row.id for row in rows}
+            missing = [act_id for act_id in unique if act_id not in found]
+            if missing:
+                raise EditorialValidationError(
+                    "unknown or unpublished act id(s): "
+                    + ", ".join(str(item) for item in missing)
+                )
+        session.execute(
+            delete(EditorialPostActLink).where(
+                EditorialPostActLink.editorial_post_id == post_id
+            )
+        )
+        for act_id in unique:
+            session.add(
+                EditorialPostActLink(editorial_post_id=post_id, proposal_id=act_id)
+            )
+        session.flush()
+        return unique
+
     def create(self, payload: EditorialPostRequest, *, author: str) -> EditorialPostResponse:
         with self.session_factory.begin() as session:
             region_id, province, municipality_id = self._territory(session, payload)
@@ -179,12 +231,13 @@ class EditorialService:
             session.add(post)
             session.flush()
             topic_slugs = self._set_topics(session, post.id, payload.topic_slugs)
-            return post_response(post, topic_slugs)
+            linked_act_ids = self._set_acts(session, post.id, payload.linked_act_ids)
+            return post_response(post, topic_slugs, linked_act_ids)
 
     def update_draft(
         self, post_id: int, payload: EditorialPostRequest, *, author: str
     ) -> EditorialPostResponse:
-        """Update a pending draft's content, classification and topic links."""
+        """Update a pending draft's content, classification, topics and act links."""
 
         with self.session_factory.begin() as session:
             post = self._pending(session, post_id)
@@ -208,7 +261,8 @@ class EditorialService:
             post.updated_at = self.clock()
             session.flush()
             topic_slugs = self._set_topics(session, post.id, payload.topic_slugs)
-            return post_response(post, topic_slugs)
+            linked_act_ids = self._set_acts(session, post.id, payload.linked_act_ids)
+            return post_response(post, topic_slugs, linked_act_ids)
 
     def list(
         self, *, status: EditorialPostStatus | None = None, offset: int = 0, limit: int = 50
@@ -228,7 +282,12 @@ class EditorialService:
             )
             return EditorialPostList(
                 items=tuple(
-                    post_response(row, self._topic_slugs(session, row.id)) for row in rows
+                    post_response(
+                        row,
+                        self._topic_slugs(session, row.id),
+                        self._linked_act_ids(session, row.id),
+                    )
+                    for row in rows
                 ),
                 total=session.scalar(count) or 0,
             )
@@ -259,7 +318,11 @@ class EditorialService:
             post.published_at = now
             post.updated_at = now
             session.flush()
-            return post_response(post, self._topic_slugs(session, post.id))
+            return post_response(
+                post,
+                self._topic_slugs(session, post.id),
+                self._linked_act_ids(session, post.id),
+            )
 
     def reject(self, post_id: int, *, reviewer: str, note: str) -> EditorialPostResponse:
         with self.session_factory.begin() as session:
@@ -269,4 +332,8 @@ class EditorialService:
             post.review_note = note
             post.updated_at = self.clock()
             session.flush()
-            return post_response(post, self._topic_slugs(session, post.id))
+            return post_response(
+                post,
+                self._topic_slugs(session, post.id),
+                self._linked_act_ids(session, post.id),
+            )

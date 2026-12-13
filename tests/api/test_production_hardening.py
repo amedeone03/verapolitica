@@ -62,15 +62,44 @@ def test_readiness_fails_when_postgres_is_unreachable():
     assert payload["schema_current"] is False
 
 
-def test_readiness_fails_when_alembic_revision_behind(tmp_path):
-    from alembic import command
+def _outdated_alembic_revision() -> str:
+    """Pick a single deterministic parent of the current head.
+
+    Relative ``downgrade("-1")`` is ambiguous when the head is a merge revision
+    (multiple ``down_revision`` parents). Use an explicit outdated target instead.
+    """
+
+    from alembic.script import ScriptDirectory
 
     from backend.app.db.schema import alembic_config
 
+    script = ScriptDirectory.from_config(alembic_config())
+    heads = script.get_heads()
+    assert len(heads) == 1, f"expected a single Alembic head, got {heads!r}"
+    head = script.get_revision(heads[0])
+    down = head.down_revision
+    assert down is not None, "Alembic head has no parent revision"
+    if isinstance(down, (tuple, list)):
+        return sorted(down)[0]
+    return down
+
+
+def test_readiness_fails_when_alembic_revision_behind(tmp_path):
+    from alembic import command
+
+    from backend.app.db.schema import alembic_config, current_revision, head_revision
+    from backend.app.db.session import create_db_engine
+
     url = f"sqlite:///{tmp_path / 'behind.db'}"
     cfg = alembic_config(url)
-    command.upgrade(cfg, "head")
-    command.downgrade(cfg, "-1")
+    outdated = _outdated_alembic_revision()
+    command.upgrade(cfg, outdated)
+    engine = create_db_engine(url)
+    try:
+        assert current_revision(engine) == outdated
+        assert current_revision(engine) != head_revision(url)
+    finally:
+        engine.dispose()
     settings = Settings(
         database_url=url,
         raw_storage_path=tmp_path / "raw",
@@ -84,7 +113,9 @@ def test_readiness_fails_when_alembic_revision_behind(tmp_path):
         ready = client.get("/health/ready")
     assert live.status_code == 200
     assert ready.status_code == 503
-    assert ready.json()["ready"] is False
+    payload = ready.json()
+    assert payload["ready"] is False
+    assert payload["schema_current"] is False
 
 
 def test_security_headers_and_request_id(tmp_path):

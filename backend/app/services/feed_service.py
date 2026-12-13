@@ -29,11 +29,13 @@ from backend.app.models import (
     ProposalActorRole,
     ProposalActorType,
     EditorialPost,
+    EditorialPostActLink,
     EditorialPostStatus,
     FeedScope,
     GeographicScopeType,
     Municipality,
     NEWS_CLASSIFICATIONS,
+    ParliamentaryAct,
     PledgeAssessment,
     Proposal,
     ProposalStatusEvent,
@@ -42,11 +44,17 @@ from backend.app.models import (
     Topic,
     TopicEditorialPostLink,
 )
+from backend.app.services.parliamentary_act_service import ACT_PROPOSAL_TYPES
+from backend.app.services.public_parliamentary_act_service import (
+    PublicParliamentaryActService,
+)
 from backend.app.services.redazione import card as card_module
 from backend.app.schemas.feed import (
     FeedFilter,
     FeedItem,
     FeedItemKind,
+    FeedLinkedAct,
+    FeedLinkedActChamber,
     FeedPage,
     FeedSource,
     NewsClassification,
@@ -472,7 +480,9 @@ class FeedService:
         return {**base, **composed, "type_label": composed["category_label"], "composed": True}
 
     def _posts_for(self, posts: list[EditorialPost]) -> Iterator[FeedItem]:
-        topic_map = self._topic_slugs_for([post.id for post in posts])
+        post_ids = [post.id for post in posts]
+        topic_map = self._topic_slugs_for(post_ids)
+        acts_map = self._linked_acts_for(post_ids)
         for post in posts:
             municipality = (
                 self.session.get(Municipality, post.municipality_id) if post.municipality_id else None
@@ -504,6 +514,7 @@ class FeedService:
                 verified_by=post.reviewed_by if post.reviewed_by in self.public_names else None,
                 classification=classification,
                 topic_slugs=topic_map.get(post.id, ()),
+                linked_acts=acts_map.get(post.id, ()),
             )
 
     def _topic_slugs_for(self, post_ids: list[int]) -> dict[int, tuple[str, ...]]:
@@ -519,6 +530,48 @@ class FeedService:
         for post_id, slug in rows:
             grouped.setdefault(post_id, []).append(slug)
         return {post_id: tuple(slugs) for post_id, slugs in grouped.items()}
+
+    def _linked_acts_for(self, post_ids: list[int]) -> dict[int, tuple[FeedLinkedAct, ...]]:
+        """Published legislative/government acts explicitly linked to posts."""
+
+        if not post_ids:
+            return {}
+        rows = list(
+            self.session.execute(
+                select(EditorialPostActLink.editorial_post_id, Proposal, ParliamentaryAct)
+                .join(Proposal, Proposal.id == EditorialPostActLink.proposal_id)
+                .outerjoin(
+                    ParliamentaryAct, ParliamentaryAct.proposal_id == Proposal.id
+                )
+                .where(
+                    EditorialPostActLink.editorial_post_id.in_(post_ids),
+                    Proposal.published_at.is_not(None),
+                    Proposal.proposal_type.in_(tuple(ACT_PROPOSAL_TYPES)),
+                )
+                .order_by(Proposal.id.asc())
+            )
+        )
+        projector = PublicParliamentaryActService(self.session)
+        grouped: dict[int, list[FeedLinkedAct]] = {post_id: [] for post_id in post_ids}
+        seen: dict[int, set[int]] = {post_id: set() for post_id in post_ids}
+        for post_id, proposal, act in rows:
+            if proposal.id in seen[post_id]:
+                continue
+            seen[post_id].add(proposal.id)
+            summary = projector._summary(proposal, act)
+            grouped[post_id].append(
+                FeedLinkedAct(
+                    id=summary.id,
+                    chamber=FeedLinkedActChamber(summary.chamber.value),
+                    official_identifier=summary.official_identifier,
+                    title=summary.title,
+                    stage_label=summary.stage_label,
+                    status=summary.status,
+                    official_url=summary.official_url,
+                    updated_on=summary.updated_on,
+                )
+            )
+        return {post_id: tuple(grouped.get(post_id, [])) for post_id in post_ids}
 
 
 

@@ -171,6 +171,7 @@ from backend.app.models.news_classification import (
     is_valid_news_classification,
     news_classification_label,
 )
+from backend.app.models.editorial_post_act_link import EditorialPostActLink
 from backend.app.models.parliamentary_act import (
     ParliamentaryAct,
     ParliamentaryChamber,
@@ -321,6 +322,7 @@ __all__ = [
     "NEWS_CLASSIFICATIONS",
     "is_valid_news_classification",
     "news_classification_label",
+    "EditorialPostActLink",
     "ParliamentaryAct",
     "ParliamentaryChamber",
     "ParliamentaryVote",
