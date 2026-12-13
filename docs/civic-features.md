@@ -77,6 +77,20 @@ note. Published posts are immutable at the model level; a correction is a new
 post with `corrects_id`. Names are attestations next to the shared admin
 credential, as for pledge approvals, until per-user accounts exist.
 
+Manual AI-assisted drafts (Milestone 7) land as pending posts authored by
+«Assistente AI» and follow the same human publish gates. See
+[ai_newsroom_drafting.md](ai_newsroom_drafting.md).
+
+### Civic follows and following feed (Milestone 8)
+
+Signed-in civic accounts may follow politicians and topics. Follows are stored
+in `civic_follows` and drive the authenticated personalized feed:
+
+- `GET /feed/following` — items tied to explicit follows only (not a global wire)
+- Follow / unfollow APIs under civic auth (`civic_follow_service`)
+
+There is still no email, SMS, or push. Follows personalize the in-app feed only.
+
 ## Proposal tags
 
 `PUT /admin/proposals/{id}/tags` sets controlled tags: CAP major topic codes and

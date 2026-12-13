@@ -72,4 +72,7 @@ authorized URLs. Human review remains mandatory before publish.
 - Scout is keyword-bounded over published rows only (no web crawl).
 - Writer output is untrusted until Auditor passes; Auditor is URL/id deterministic only.
 - Frontend and infrastructure are unchanged.
-- CLI live completers reuse Ask settings (`completer_from_settings`, 45s timeout cap).
+- CLI live completers reuse Ask settings (`completer_from_settings`). That helper
+  caps HTTP timeout at **45 seconds** even when `VERAPOLITICA_LLM_TIMEOUT_SECONDS`
+  is higher (default 180). Cold Ollama models often need a warm-up run, a smaller
+  tag, or `--fake-response` for deterministic local checks.

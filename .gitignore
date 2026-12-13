@@ -12,15 +12,14 @@ htmlcov/
 .venv/
 venv/
 
-# Environment variables
+# Environment variables (includes .env.unified-demo and .env.docker)
 .env
 .env.*
 !.env.example
 !.env.production.example
 !.env.docker.example
 
-
-# Local data
+# Local data (demo DBs, raw storage, uploads — never commit)
 data/*
 !data/fixtures/
 !data/fixtures/**

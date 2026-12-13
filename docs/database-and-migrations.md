@@ -13,7 +13,7 @@ application never calls `metadata.create_all()` as a substitute for migrations
 when `VERAPOLITICA_DATABASE_URL` is PostgreSQL. Do not remove SQLite support
 for local/demo work. Do not auto-migrate PostgreSQL on application start.
 
-Current Alembic head: `f3c9a7d14e52` (linear chain from `1864a1eb302a`).
+Current Alembic head: `l0c8e5f49a67` (civic follows; chain from `1864a1eb302a`).
 
 ## SQLite
 
@@ -63,7 +63,7 @@ See [backup_and_restore.md](backup_and_restore.md). Restore with `pg_restore`
 into an empty database **before** running `alembic upgrade head`, unless the
 restored schema is behind the new code.
 
-`alembic current` must match `alembic heads` (`f3c9a7d14e52`) before starting
+`alembic current` must match `alembic heads` (`l0c8e5f49a67`) before starting
 web processes. `/health/ready` returns 503 until that is true, including when
 PostgreSQL is unreachable.
 
@@ -90,8 +90,9 @@ python -m alembic history
 
 The initial revision (`1864a1eb302a`) creates the base schema. Later additive
 revisions add search columns, civic tables, pledge scoring tables,
-unpublished pledge evidence candidates, and politician profile narrative
-tables (`f3c9a7d14e52`).
+unpublished pledge evidence candidates, politician profile narrative tables,
+parliamentary acts/votes, editorial classification, act links, and civic
+follows (`l0c8e5f49a67`).
 
 PostgreSQL/dev startup **warns** when the database revision is behind head. It
 never runs `alembic upgrade head` automatically. `/health/ready` fails until the
