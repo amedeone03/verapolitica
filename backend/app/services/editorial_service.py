@@ -309,6 +309,12 @@ class EditorialService:
 
         with self.session_factory.begin() as session:
             post = self._pending(session, post_id)
+            # Milestone 7: AI drafts never self-publish, even via redazione allow_author.
+            if post.created_by == "Assistente AI":
+                if reviewer == "Assistente AI" or allow_author:
+                    raise EditorialConflictError(
+                        "Assistente AI drafts require a human publisher"
+                    )
             if post.created_by == reviewer and not allow_author:
                 raise EditorialConflictError("the author cannot publish their own post")
             now = self.clock()

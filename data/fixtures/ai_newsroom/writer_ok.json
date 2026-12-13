@@ -1,0 +1,19 @@
+{
+  "title": "Liste di attesa: i dati pubblicati sulla sanità restano sotto osservazione",
+  "sommario": "Dai documenti già pubblicati emerge il punto sullo stato delle promesse sanitarie.",
+  "perche": "I cittadini seguono i tempi di accesso alle cure e le valutazioni già rese pubbliche.",
+  "fatto": "VeraPolitica riporta solo quanto risulta dalle schede e dalle fonti ufficiali già pubblicate sul tema.",
+  "maggioranza": "Nelle fonti autorizzate non compare una dichiarazione di maggioranza aggiuntiva oltre ai documenti citati.",
+  "opposizione": "Nelle fonti autorizzate non compare una dichiarazione di opposizione aggiuntiva oltre ai documenti citati.",
+  "cosa_cambia": "Resta disponibile la consultazione delle schede pubblicate e delle fonti collegate.",
+  "classification_code": "sanita",
+  "topic_slugs": ["liste-attesa"],
+  "linked_act_ids": [],
+  "sources": [
+    {
+      "name": "Fonte ufficiale di prova",
+      "url": "https://www.gazzettaufficiale.it/atto/ai-newsroom-fixture"
+    }
+  ],
+  "publish_now": false
+}

@@ -2311,6 +2311,11 @@ class RedazioneService:
         member: str,
     ) -> dict:
         blocked = style.has_errors(findings)
+        # Assistente AI is never a console member: blocked AI news must stay visible so
+        # humans can open, complete sources/style, reject or discard (still not publish).
+        needs_human_fix = (
+            blocked and kind == "news" and author == "Assistente AI" and author != member
+        )
         return {
             "kind": kind,
             "kind_label": "Controversia" if kind == "proceeding" and (preview or {}).get("category") == "controversy" else KIND_LABELS[kind],
@@ -2324,6 +2329,7 @@ class RedazioneService:
             "findings": findings,
             "blocked": blocked,
             "own": author == member,
+            "needs_human_fix": needs_human_fix,
             "can_approve": author != member and not blocked and self.can_publish(member),
             "can_self_verify": author == member and not blocked and self.can_self_verify(kind, member),
             "can_discard": kind == "news",
