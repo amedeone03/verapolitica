@@ -108,7 +108,12 @@ from backend.app.models.ingestion_job import (
     IngestionJobStatus,
     IngestionJobTrigger,
 )
-from backend.app.models.civic_account import CivicAccount, CivicPostReaction
+from backend.app.models.civic_account import (
+    CivicAccount,
+    CivicFollow,
+    CivicPostReaction,
+    FOLLOW_TARGET_TYPES,
+)
 from backend.app.models.territory_block import TerritoryBlock, TerritoryBlockStatus, TerritoryKind
 from backend.app.models.archive_timeline import (
     ArchiveTimelineVerification,
@@ -267,7 +272,9 @@ __all__ = [
     "IngestionJobStatus",
     "IngestionJobTrigger",
     "CivicAccount",
+    "CivicFollow",
     "CivicPostReaction",
+    "FOLLOW_TARGET_TYPES",
     "TerritoryBlock",
     "ArchiveTimelineVerification",
     "ArchiveTimelineVerificationStatus",

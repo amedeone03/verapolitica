@@ -24,9 +24,11 @@ MIN_PASSWORD_LENGTH = 10
 MAX_PASSWORD_LENGTH = 128
 MAX_FAVORITES = 24
 MAX_PARTIES = 24
+MAX_TOPICS = 24
 MAX_SAVED = 50
 MAX_SHARED = 50
 _ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+_TOPIC_SLUG = re.compile(r"^[a-z][a-z0-9-]{0,79}$")
 
 
 class CivicAuthError(Exception):
@@ -111,6 +113,14 @@ def sanitize_profile(value: object, *, display_name: str = "", since: str | None
             break
     saved = _post_links(data.get("saved"), MAX_SAVED)
     shared = _post_links(data.get("shared"), MAX_SHARED)
+    topics: list[str] = []
+    for slug in data.get("followed_topic_slugs") or []:
+        text = str(slug or "").strip().casefold()
+        if not _TOPIC_SLUG.fullmatch(text) or text in topics:
+            continue
+        topics.append(text)
+        if len(topics) >= MAX_TOPICS:
+            break
     incoming_member = data.get("member") if isinstance(data.get("member"), dict) else {}
     member_since = since or incoming_member.get("since") or date.today().isoformat()
     member_name = name or str(incoming_member.get("name") or "").strip()[:40]
@@ -120,6 +130,7 @@ def sanitize_profile(value: object, *, display_name: str = "", since: str | None
         "saved": saved,
         "shared": shared,
         "parties": parties,
+        "followed_topic_slugs": topics,
         "member": {"name": member_name, "since": str(member_since)[:10]} if member_name else None,
     }
 
@@ -229,13 +240,21 @@ class CivicAccountService:
             return account.id, account_payload(account)
 
     def get(self, account_id: int) -> dict[str, Any]:
+        from backend.app.services.civic_follow_service import CivicFollowService
+
         with self.session_factory() as session:
             account = session.get(CivicAccount, account_id)
             if account is None:
                 raise CivicAuthNotFound()
-            return account_payload(account)
+            payload = account_payload(account)
+        follows = CivicFollowService(self.session_factory)
+        profile = follows.overlay_profile(account_id, payload["profile"])
+        payload["profile"] = profile
+        return payload
 
     def update_profile(self, account_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        from backend.app.services.civic_follow_service import CivicFollowService
+
         with self.session_factory.begin() as session:
             account = session.get(CivicAccount, account_id)
             if account is None:
@@ -247,10 +266,16 @@ class CivicAccountService:
             if name:
                 account.display_name = name
             since = account.created_at.date().isoformat() if account.created_at else None
-            account.profile_json = sanitize_profile(payload, display_name=account.display_name, since=since)
+            account.profile_json = sanitize_profile(
+                payload, display_name=account.display_name, since=since
+            )
             account.updated_at = utc_now()
             session.flush()
-            return account_payload(account)
+            bag = dict(account.profile_json or {})
+        # Persist follows outside the profile transaction so uniqueness lives
+        # in civic_follows (source of truth for the personalized feed).
+        CivicFollowService(self.session_factory).sync_from_profile_bag(account_id, bag)
+        return self.get(account_id)
 
 
 def _require_password(password: str) -> None:

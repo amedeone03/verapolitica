@@ -78,7 +78,22 @@ Published proposals only. Legislative/government acts also appear on `/acts` (sa
 | PUT | `/auth/profile` | **existing** |
 | POST | `/auth/register` \| `/login` \| `/logout` | **existing** |
 
-Cookie session `vp_civic`. Contract schema `CivicProfileContract` documents the public profile bag (no secrets). `followed_topic_slugs` is **planned** on the profile payload (may be absent until Milestone 8).
+Cookie session `vp_civic`. Contract schema `CivicProfileContract` documents the public profile bag (no secrets). `followed_topic_slugs` is persisted server-side (Milestone 8) via `civic_follows` and mirrored on `/auth/me` / `/auth/profile`.
+
+### Civic follows (Milestone 8 — implemented)
+
+| Method | Path | Status |
+| --- | --- | --- |
+| GET | `/auth/follows` | **existing** |
+| PUT | `/auth/follows` | **existing** |
+| DELETE | `/auth/follows/{target_type}/{target_key}` | **existing** |
+| GET | `/feed/following` | **existing** |
+
+`target_type` ∈ `politician` \| `party` \| `topic`.  
+`target_key` is the stable public id (`politicians.id` / `political_parties.id` as digits, or topic `slug`).  
+Auth cookie required. Ownership is always the session account (cross-user mutate → 404).  
+Duplicate follow → 409. Unknown target → 404. Cap 24 per type.  
+`GET /feed/following` returns published items matching **explicit follows only** (no zone, no recommendations). Public `GET /feed` is unchanged.
 
 ### Other existing public surfaces (summary)
 
@@ -253,7 +268,7 @@ Today FE uses `/feed` + `/feed/posts/{id}` (now with `classification`,
 1. **Acts vs proposals** — Resolved in Milestone 2: `/acts` projects published legislative/government `Proposal` rows; dedicated `parliamentary_acts` / `parliamentary_votes` store official spine fields. Promises stay on `/proposals` only.
 2. **Trending formula** — Resolved in Milestone 4: 7-day window; weights act=3, pledge=2, news=1; no engagement/AI ranking.
 3. **News list route** — Whether `/news` is needed or `/feed?kind=editorial` (or equivalent) is enough.
-4. **Profile follows** — Persist `followed_topic_slugs` server-side vs browser-only until Milestone 8.
+4. **Profile follows** — Milestone 8: `civic_follows` + `/auth/follows` + `/feed/following` (done).
 5. **Classification taxonomy** — Resolved in Milestone 3: CAP-aligned slug codes in `NEWS_CLASSIFICATIONS` (labels from CAP major topics).
 6. **Admin write API for topics** — Topic *entities* remain create-elsewhere; M3 lets editors associate existing topic slugs on pending news drafts.
 7. **Alias suggestion API** — Aliases are stored and returned but no public “suggest by alias” endpoint yet.

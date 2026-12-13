@@ -7,7 +7,7 @@ open `/admin` or `/redazione/api`.
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, JSON, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, JSON, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.db.base import Base
@@ -15,6 +15,9 @@ from backend.app.db.base import Base
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+FOLLOW_TARGET_TYPES = ("politician", "party", "topic")
 
 
 class CivicAccount(Base):
@@ -30,6 +33,38 @@ class CivicAccount(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class CivicFollow(Base):
+    """Explicit reader follows (politicians, parties/institutions, topics).
+
+    ``target_key`` is the stable public identifier: politician/party int id as
+    a decimal string, or a topic slug. Uniqueness is per account + type + key.
+    """
+
+    __tablename__ = "civic_follows"
+    __table_args__ = (
+        UniqueConstraint(
+            "account_id",
+            "target_type",
+            "target_key",
+            name="uq_civic_follows_account_target",
+        ),
+        CheckConstraint(
+            "target_type IN ('politician', 'party', 'topic')",
+            name="ck_civic_follows_target_type",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("civic_accounts.id", ondelete="CASCADE"), index=True
+    )
+    target_type: Mapped[str] = mapped_column(String(16))
+    target_key: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
     )
 
 
