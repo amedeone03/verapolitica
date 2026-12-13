@@ -499,7 +499,8 @@ async function showQueue() {
   const kindCounts = Object.fromEntries(QUEUE_KINDS.map(([key]) => [key, key === "all" ? items.length : items.filter((item) => contentKind(item) === key).length]));
   const hello = (state.me?.name || "").split(/\s+/)[0];
   const rejected = overview?.my_rejected || [];
-  const toFix = groups.blocked.filter((item) => item.own);
+  // Own drafts plus blocked Assistente AI news (never "own" for a human member).
+  const toFix = groups.blocked.filter((item) => item.own || item.needs_human_fix);
   const todo = groups.verify.length + groups.self.length + toFix.length + rejected.length;
   const total = overview?.public_schede || 0;
   const withBio = overview?.schede_with_bio || 0;
@@ -610,6 +611,13 @@ function queueCard(item) {
           ${self ? "" : `<button type="button" class="button button-secondary" data-action="rifiuta">Respingi</button>`}
         </div>
       </form>` : group === "mine" ? `<p class="own-note">In attesa di un admin.</p>`
+      : group === "blocked" && item.needs_human_fix ? `
+      <p class="own-note">Bozza Assistente AI: completa fonti e stile prima di pubblicare (la pubblicazione resta umana).</p>
+      <div class="actions"><a class="button button-secondary" href="#/notizie/${item.id}">Apri e correggi</a></div>
+      ${isLead() ? `<form class="decision" data-kind="${esc(item.kind)}" data-id="${item.id}">
+        <div class="field"><label for="note-${item.kind}-${item.id}">Nota</label><textarea id="note-${item.kind}-${item.id}" name="note" rows="2" placeholder="Motivo del respingimento"></textarea></div>
+        <div class="actions"><button type="button" class="button button-secondary" data-action="rifiuta">Respingi</button></div>
+      </form>` : ""}`
       : group === "blocked" ? `<p class="own-note">Va corretto da chi l'ha scritto.</p>`
       : `<p class="own-note">In attesa di un admin.</p>`;
   return `<details class="queue-row is-${group}" data-kind="${esc(item.kind)}" data-id="${item.id}">
