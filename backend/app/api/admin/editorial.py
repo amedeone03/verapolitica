@@ -61,6 +61,21 @@ def create_post(payload: EditorialPostRequest, service: Service, principal: Prin
         return service.create(payload, author=_attested(principal, payload.author))
 
 
+@router.put("/{post_id}", response_model=EditorialPostResponse)
+def update_draft_post(
+    post_id: Annotated[int, Path(gt=0)],
+    payload: EditorialPostRequest,
+    service: Service,
+    principal: Principal,
+) -> EditorialPostResponse:
+    """Update a pending draft (classification/topics included). Published posts are immutable."""
+
+    with _errors():
+        return service.update_draft(
+            post_id, payload, author=_attested(principal, payload.author)
+        )
+
+
 @router.get("", response_model=EditorialPostList)
 def list_posts(
     service: Service,

@@ -45,6 +45,7 @@ from backend.app.models import (
     ImmutableEditorialPostError,
     FeedScope,
     Municipality,
+    NEWS_CLASSIFICATIONS,
     Region,
     SYMBOL_KINDS,
     TERRITORY_IMAGE_KINDS,
@@ -1426,6 +1427,18 @@ class RedazioneService:
         body = self._news_body(blocks)
         stored_blocks = {**blocks, "fonti": sources, "politician_ids": politician_ids}
         scope = FeedScope(payload.get("scope") or "national")
+        classification_code = _clean(payload.get("classification_code")) or None
+        if classification_code and classification_code not in NEWS_CLASSIFICATIONS:
+            raise RedazioneValidation(
+                f"Classificazione non valida: {classification_code}."
+            )
+        topic_slugs = tuple(
+            dict.fromkeys(
+                _clean(item)
+                for item in (payload.get("topic_slugs") or [])
+                if _clean(item)
+            )
+        )
         try:
             request = EditorialPostRequest(
                 title=title,
@@ -1438,6 +1451,8 @@ class RedazioneService:
                     Citation(title=item["name"] or urlsplit(item["url"]).netloc, url=item["url"]) for item in sources[:10]
                 ) or (Citation(title="Fonte da indicare", url="https://www.example.org/fonte-da-indicare"),),
                 corrects_id=payload.get("corrects_id") or None,
+                classification_code=classification_code,
+                topic_slugs=topic_slugs,
             )
         except ValueError as error:
             raise RedazioneValidation(f"Notizia non valida: {error}") from error
@@ -1458,7 +1473,11 @@ class RedazioneService:
             if action == "modifica":
                 if post.status is not EditorialPostStatus.PENDING:
                     raise RedazioneConflict("Una notizia pubblicata non si modifica: si pubblica una rettifica.")
-                before = {"title": post.title, "blocks": post.blocks}
+                before = {
+                    "title": post.title,
+                    "blocks": post.blocks,
+                    "classification_code": post.classification_code,
+                }
                 post.title = request.title
                 post.body = request.body
                 post.scope = request.scope
@@ -1466,7 +1485,12 @@ class RedazioneService:
                 post.province_abbreviation = request.province_abbreviation
                 post.municipality_id = request.municipality_id
                 post.citations = [{"title": item.title, "url": str(item.url)} for item in request.citations]
+                post.classification_code = request.classification_code
                 post.created_by = member
+                try:
+                    EditorialService._set_topics(session, post.id, request.topic_slugs)
+                except EditorialValidationError as error:
+                    raise RedazioneValidation(str(error)) from error
             composed = card_module.sanitize(payload.get("card"), session)
             if composed:
                 linked = {person["politician_id"] for person in composed["people"] if person.get("politician_id")}
@@ -1482,7 +1506,15 @@ class RedazioneService:
                 object_kind="news",
                 object_id=post.id,
                 summary=summary,
-                details={"before": _jsonable(before), "after": {"title": title, "blocks": stored_blocks}},
+                details={
+                    "before": _jsonable(before),
+                    "after": {
+                        "title": title,
+                        "blocks": stored_blocks,
+                        "classification_code": post.classification_code,
+                        "topic_slugs": list(request.topic_slugs),
+                    },
+                },
             )
             result = self._news_dict(session, post, member)
         trial = self.daily_news_trial(member=member)
@@ -1586,6 +1618,13 @@ class RedazioneService:
                 {"level": "warning", "code": "card_mancante", "message": "La card del feed non è stata composta: comparirà come notizia semplice.", "field": "card"}
             )
         names = self._politician_names(session, set(politician_ids))
+        topic_slugs = list(EditorialService._topic_slugs(session, post.id))
+        classification = None
+        if post.classification_code and post.classification_code in NEWS_CLASSIFICATIONS:
+            classification = {
+                "code": post.classification_code,
+                "label": NEWS_CLASSIFICATIONS[post.classification_code],
+            }
         return {
             "id": post.id,
             "title": post.title,
@@ -1599,6 +1638,9 @@ class RedazioneService:
             "politicians": [{"id": key, "name": names.get(key)} for key in politician_ids],
             "card": composed,
             "card_public": card_module.public(composed, session),
+            "classification": classification,
+            "classification_code": post.classification_code,
+            "topic_slugs": topic_slugs,
             "created_by": post.created_by,
             "reviewed_by": post.reviewed_by,
             "created_at": _iso(post.created_at),

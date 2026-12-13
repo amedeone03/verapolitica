@@ -26,6 +26,10 @@ def get_feed(
     redazione: bool = False,
     politicians: Annotated[str | None, Query(pattern=r"^\d{1,9}(,\d{1,9}){0,23}$")] = None,
     parties: Annotated[str | None, Query(pattern=r"^\d{1,9}(,\d{1,9}){0,23}$")] = None,
+    classification: Annotated[
+        str | None, Query(min_length=1, max_length=40, pattern=r"^[a-z][a-z0-9_]*$")
+    ] = None,
+    topic: Annotated[str | None, Query(min_length=1, max_length=80)] = None,
 ) -> FeedPage:
     """Verified facts, newest first. The zone is the reader's own territory."""
 
@@ -36,12 +40,25 @@ def get_feed(
         zone = service.resolve_zone(
             region_id=region, province=province, municipality_id=municipality
         )
+        return service.page(
+            feed_filter=scope,
+            zone=zone,
+            offset=offset,
+            limit=limit,
+            redazione_only=redazione,
+            follow_politicians=_ids(politicians),
+            follow_parties=_ids(parties),
+            classification=classification,
+            topic_slug=topic,
+        )
     except FeedValidationError as error:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from error
-    return service.page(
-        feed_filter=scope, zone=zone, offset=offset, limit=limit, redazione_only=redazione,
-        follow_politicians=_ids(politicians), follow_parties=_ids(parties),
-    )
+        message = str(error)
+        code = (
+            status.HTTP_422_UNPROCESSABLE_CONTENT
+            if "unknown classification" in message
+            else status.HTTP_404_NOT_FOUND
+        )
+        raise HTTPException(code, message) from error
 
 
 def _ids(value: str | None) -> frozenset[int]:

@@ -80,6 +80,10 @@ class EditorialPost(Base):
     citations: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
     # Structured "Modello Notizia" blocks written in the redazione console.
     blocks: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # Controlled CAP-aligned primary classification; optional for legacy posts.
+    classification_code: Mapped[str | None] = mapped_column(
+        String(40), nullable=True, index=True
+    )
     corrects_id: Mapped[int | None] = mapped_column(
         ForeignKey("editorial_posts.id", ondelete="RESTRICT"), nullable=True
     )
@@ -107,6 +111,7 @@ _FROZEN_AFTER_PUBLICATION = (
     "municipality_id",
     "citations",
     "blocks",
+    "classification_code",
     "corrects_id",
     "status",
     "published_at",

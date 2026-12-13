@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.models import (
@@ -18,13 +18,17 @@ from backend.app.models import (
     EditorialPostStatus,
     FeedScope,
     Municipality,
+    NEWS_CLASSIFICATIONS,
     Region,
+    Topic,
+    TopicEditorialPostLink,
 )
 from backend.app.schemas.feed import (
     EditorialPostList,
     EditorialPostRequest,
     EditorialPostResponse,
     FeedSource,
+    NewsClassification,
 )
 
 
@@ -48,7 +52,15 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def post_response(post: EditorialPost) -> EditorialPostResponse:
+def post_response(
+    post: EditorialPost, topic_slugs: tuple[str, ...] = ()
+) -> EditorialPostResponse:
+    classification = None
+    if post.classification_code and post.classification_code in NEWS_CLASSIFICATIONS:
+        classification = NewsClassification(
+            code=post.classification_code,
+            label=NEWS_CLASSIFICATIONS[post.classification_code],
+        )
     return EditorialPostResponse(
         id=post.id,
         title=post.title,
@@ -65,6 +77,8 @@ def post_response(post: EditorialPost) -> EditorialPostResponse:
         review_note=post.review_note,
         published_at=post.published_at,
         created_at=post.created_at,
+        classification=classification,
+        topic_slugs=topic_slugs,
     )
 
 
@@ -102,6 +116,43 @@ class EditorialService:
             raise EditorialValidationError("municipality not found")
         return municipality.region_id, municipality.province_abbreviation, municipality.id
 
+    @staticmethod
+    def _topic_slugs(session: Session, post_id: int) -> tuple[str, ...]:
+        return tuple(
+            session.scalars(
+                select(Topic.slug)
+                .join(TopicEditorialPostLink, TopicEditorialPostLink.topic_id == Topic.id)
+                .where(TopicEditorialPostLink.editorial_post_id == post_id)
+                .order_by(Topic.slug.asc())
+            )
+        )
+
+    @staticmethod
+    def _set_topics(session: Session, post_id: int, slugs: tuple[str, ...]) -> tuple[str, ...]:
+        unique = tuple(dict.fromkeys(slugs))
+        topics = list(
+            session.scalars(select(Topic).where(Topic.slug.in_(unique))) if unique else []
+        )
+        found = {topic.slug: topic for topic in topics}
+        missing = [slug for slug in unique if slug not in found]
+        if missing:
+            raise EditorialValidationError(
+                f"unknown topic slug(s): {', '.join(missing)}"
+            )
+        session.execute(
+            delete(TopicEditorialPostLink).where(
+                TopicEditorialPostLink.editorial_post_id == post_id
+            )
+        )
+        for slug in unique:
+            session.add(
+                TopicEditorialPostLink(
+                    topic_id=found[slug].id, editorial_post_id=post_id
+                )
+            )
+        session.flush()
+        return unique
+
     def create(self, payload: EditorialPostRequest, *, author: str) -> EditorialPostResponse:
         with self.session_factory.begin() as session:
             region_id, province, municipality_id = self._territory(session, payload)
@@ -119,6 +170,7 @@ class EditorialService:
                 citations=[
                     {"title": item.title.strip(), "url": str(item.url)} for item in payload.citations
                 ],
+                classification_code=payload.classification_code,
                 corrects_id=payload.corrects_id,
                 status=EditorialPostStatus.PENDING,
                 created_by=author,
@@ -126,7 +178,37 @@ class EditorialService:
             )
             session.add(post)
             session.flush()
-            return post_response(post)
+            topic_slugs = self._set_topics(session, post.id, payload.topic_slugs)
+            return post_response(post, topic_slugs)
+
+    def update_draft(
+        self, post_id: int, payload: EditorialPostRequest, *, author: str
+    ) -> EditorialPostResponse:
+        """Update a pending draft's content, classification and topic links."""
+
+        with self.session_factory.begin() as session:
+            post = self._pending(session, post_id)
+            region_id, province, municipality_id = self._territory(session, payload)
+            if payload.corrects_id is not None:
+                corrected = session.get(EditorialPost, payload.corrects_id)
+                if corrected is None or corrected.status is not EditorialPostStatus.PUBLISHED:
+                    raise EditorialValidationError("a correction must point at a published post")
+            post.title = payload.title.strip()
+            post.body = payload.body.strip()
+            post.scope = payload.scope
+            post.region_id = region_id
+            post.province_abbreviation = province
+            post.municipality_id = municipality_id
+            post.citations = [
+                {"title": item.title.strip(), "url": str(item.url)} for item in payload.citations
+            ]
+            post.classification_code = payload.classification_code
+            post.corrects_id = payload.corrects_id
+            post.created_by = author
+            post.updated_at = self.clock()
+            session.flush()
+            topic_slugs = self._set_topics(session, post.id, payload.topic_slugs)
+            return post_response(post, topic_slugs)
 
     def list(
         self, *, status: EditorialPostStatus | None = None, offset: int = 0, limit: int = 50
@@ -137,13 +219,17 @@ class EditorialService:
             if status is not None:
                 query = query.where(EditorialPost.status == status)
                 count = count.where(EditorialPost.status == status)
-            rows = session.scalars(
-                query.order_by(EditorialPost.created_at.desc(), EditorialPost.id.desc())
-                .offset(offset)
-                .limit(limit)
+            rows = list(
+                session.scalars(
+                    query.order_by(EditorialPost.created_at.desc(), EditorialPost.id.desc())
+                    .offset(offset)
+                    .limit(limit)
+                )
             )
             return EditorialPostList(
-                items=tuple(post_response(row) for row in rows),
+                items=tuple(
+                    post_response(row, self._topic_slugs(session, row.id)) for row in rows
+                ),
                 total=session.scalar(count) or 0,
             )
 
@@ -173,7 +259,7 @@ class EditorialService:
             post.published_at = now
             post.updated_at = now
             session.flush()
-            return post_response(post)
+            return post_response(post, self._topic_slugs(session, post.id))
 
     def reject(self, post_id: int, *, reviewer: str, note: str) -> EditorialPostResponse:
         with self.session_factory.begin() as session:
@@ -183,4 +269,4 @@ class EditorialService:
             post.review_note = note
             post.updated_at = self.clock()
             session.flush()
-            return post_response(post)
+            return post_response(post, self._topic_slugs(session, post.id))

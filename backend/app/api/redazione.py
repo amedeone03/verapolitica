@@ -20,7 +20,12 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.app.api.admin import identity_resolution as identity_admin
 from backend.app.api.deps import get_api_settings, get_db_session, get_session_factory
 from backend.app.core.config import DEMO_REDAZIONE_MEMBERS, Settings
-from backend.app.models import CAP_MAJOR_TOPICS, IdentityResolutionCase, IdentityResolutionStatus
+from backend.app.models import (
+    CAP_MAJOR_TOPICS,
+    NEWS_CLASSIFICATIONS,
+    IdentityResolutionCase,
+    IdentityResolutionStatus,
+)
 from backend.app.schemas import (
     IdentityResolutionDecisionResult,
     IdentityResolutionDetailResponse,
@@ -170,6 +175,9 @@ def rules(member: Member, service: Service) -> dict:
         "judgement_words": list(style.JUDGEMENT_WORDS),
         "unattributed": list(style.UNATTRIBUTED),
         "topics": CAP_MAJOR_TOPICS,
+        "news_classifications": [
+            {"code": code, "label": label} for code, label in NEWS_CLASSIFICATIONS.items()
+        ],
         "proposal_triad": [{"key": key, "label": label} for key, label in style.PROPOSAL_TRIAD],
         "cosa_cambia_by_scope": {
             key: {"label": label, "hint": hint} for key, (label, hint) in style.COSA_CAMBIA_BY_SCOPE.items()
