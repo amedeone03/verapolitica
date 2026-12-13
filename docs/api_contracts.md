@@ -48,10 +48,18 @@ Response: `FeedPage` / `FeedItem` (`backend/app/schemas/feed.py`). Published con
 | --- | --- | --- |
 | POST | `/ask` | **existing** |
 
-Body: `{ "question": "...", "pledge_ids": [] }` (`AskRequest`).  
+Body: `{ "question": "...", "pledge_ids": [] }` (`AskRequest`).
 Response: `AskResponse` — `answer`, `intent`, `entities`, `results`, `sources`, `generated_by_ai`, `fallback`, `prompt_version`, `model`.
 
 Answers only over published data; works with LLM disabled (`fallback: true`).
+
+### Ask side panel (Milestone 6 — frontend)
+
+Citizen UI: collapsible right-side panel (desktop) / drawer (mobile) in
+`frontend/app/ask-panel.js` + `ask-panel.css`. Reuses `POST /ask` only.
+Session-local conversation is **display-only** and must never be sent as a
+factual retrieval source. Citations and internal result links are escaped and
+protocol-checked in the panel module.
 
 ### Proposals / pledges (parliamentary-adjacent today)
 

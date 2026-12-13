@@ -2,6 +2,7 @@ import { applyReactions, bindFeedCards, displayPersonName, hostedImageUrl, party
 import { citiesInProvince, citiesInRegion, keyCity } from "./key-cities.js";
 import { renderAccountForm, renderWelcome, runOnboarding } from "./onboarding.js";
 import { toast } from "./motion.js";
+import { mountAskPanel } from "./ask-panel.js";
 export { displayPersonName, hostedImageUrl };
 const byId = (id) => document.getElementById(id);
 
@@ -5604,6 +5605,8 @@ markSection(sectionFor(params));
 syncPageMeta(params);
 
 async function start() {
+  // Milestone 6: collapsible Ask panel on every public surface (session UI only).
+  mountAskPanel({ ask: (question, opts) => api.ask(question, opts) });
   try {
     const account = await api.me();
     if (account?.profile) {
